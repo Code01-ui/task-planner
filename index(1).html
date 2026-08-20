@@ -1,0 +1,1804 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<script>
+!(function(j,a,g){j.__itrace_conf = {bid: 'f43basl8-6nqu7l3w',rel: '0.0.1', spa: true, uid: '', plugins:['jserror','interface','perf','resource','flow','blank']};var b = a.createElement("script");var d = a.getElementsByTagName("script")[0];b.type = "text/javascript";b.crossorigin = true;b.async = true;b.onload = function(){j.__itrace && j.__itrace.setReady()};d.parentNode.insertBefore(b,d);b.src = g})(window, document, "https://g.alicdn.com/woodpeckerx/itrace-next/itrace.iife.js")
+</script>
+
+<!-- 同站请求保留Referer，跨站请求不发送 -->
+<meta name="referrer" content="same-origin">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#6366f1">
+<meta name="description" content="个人每日任务规划管理器：任务规划、闹钟提醒、倒计时、周统计">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="任务规划">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>每日任务规划管理器</title>
+<link href="https://cdn.staticfile.net/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.staticfile.net/echarts/5.4.3/echarts.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script>
+tailwind.config = {
+  theme: {
+    extend: {
+      colors: {
+        accent: '#f59e0b',
+        'accent-dark': '#d97706',
+        'accent-light': '#fbbf24',
+        dark: { 900:'#0d1117', 800:'#161b22', 700:'#1c2333', 600:'#222d3f', 500:'#30363d', 400:'#484f58' }
+      },
+      fontFamily: { heading:['Outfit','sans-serif'], body:['DM Sans','sans-serif'] }
+    }
+  }
+}
+</script>
+<style>
+:root {
+  --bg: #0d1117; --bg2: #161b22; --card: #1c2333; --card-hover: #222d3f;
+  --border: #30363d; --accent: #f59e0b; --accent-dark: #d97706;
+  --text: #e6edf3; --text2: #8b949e; --text3: #6e7681;
+  --success: #2ea043; --error: #f85149; --info: #58a6ff;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--text); font-family: 'DM Sans', sans-serif; overflow-x: hidden; }
+h1,h2,h3,h4,h5,h6 { font-family: 'Outfit', sans-serif; }
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: var(--bg2); }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--text3); }
+
+/* Animations */
+@keyframes fadeIn { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
+@keyframes slideInLeft { from{opacity:0;transform:translateX(-20px)} to{opacity:1;transform:translateX(0)} }
+@keyframes slideInRight { from{opacity:0;transform:translateX(20px)} to{opacity:1;transform:translateX(0)} }
+@keyframes pulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.05)} }
+@keyframes alarmPulse { 0%,100%{transform:scale(1);opacity:1} 50%{transform:scale(1.15);opacity:0.8} }
+@keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-5px)} 75%{transform:translateX(5px)} }
+@keyframes progressFill { from{width:0} }
+@keyframes glow { 0%,100%{box-shadow:0 0 5px rgba(245,158,11,0.3)} 50%{box-shadow:0 0 20px rgba(245,158,11,0.6)} }
+@keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-6px)} }
+@keyframes toastIn { from{opacity:0;transform:translateX(100%)} to{opacity:1;transform:translateX(0)} }
+@keyframes toastOut { from{opacity:1;transform:translateX(0)} to{opacity:0;transform:translateX(100%)} }
+@keyframes bellRing { 0%{transform:rotate(0)} 10%{transform:rotate(14deg)} 20%{transform:rotate(-14deg)} 30%{transform:rotate(10deg)} 40%{transform:rotate(-10deg)} 50%{transform:rotate(6deg)} 60%{transform:rotate(-6deg)} 70%{transform:rotate(2deg)} 80%{transform:rotate(-2deg)} 100%{transform:rotate(0)} }
+
+.animate-fadeIn { animation: fadeIn 0.4s ease-out; }
+.animate-slideInLeft { animation: slideInLeft 0.3s ease-out; }
+.animate-pulse-slow { animation: pulse 2s ease-in-out infinite; }
+.animate-alarmPulse { animation: alarmPulse 1s ease-in-out infinite; }
+.animate-shake { animation: shake 0.5s ease-in-out; }
+.animate-glow { animation: glow 2s ease-in-out infinite; }
+.animate-float { animation: float 3s ease-in-out infinite; }
+.animate-bellRing { animation: bellRing 0.8s ease-in-out; }
+
+/* Toggle Switch */
+.toggle-switch { position:relative; width:44px; height:24px; cursor:pointer; }
+.toggle-switch input { opacity:0; width:0; height:0; }
+.toggle-slider { position:absolute; top:0; left:0; right:0; bottom:0; background:var(--border); border-radius:12px; transition:0.3s; }
+.toggle-slider:before { content:''; position:absolute; width:18px; height:18px; left:3px; bottom:3px; background:#fff; border-radius:50%; transition:0.3s; }
+.toggle-switch input:checked + .toggle-slider { background:var(--accent); }
+.toggle-switch input:checked + .toggle-slider:before { transform:translateX(20px); }
+
+/* Card */
+.card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:16px; transition:all 0.2s; }
+.card:hover { border-color:rgba(245,158,11,0.3); }
+
+/* Badge */
+.badge { display:inline-flex; align-items:center; padding:2px 8px; border-radius:6px; font-size:12px; font-weight:600; }
+.badge-high { background:rgba(248,81,73,0.15); color:#f85149; border:1px solid rgba(248,81,73,0.3); }
+.badge-medium { background:rgba(245,158,11,0.15); color:#f59e0b; border:1px solid rgba(245,158,11,0.3); }
+.badge-low { background:rgba(46,160,67,0.15); color:#2ea043; border:1px solid rgba(46,160,67,0.3); }
+
+/* Drag */
+.drag-over { border-top:2px solid var(--accent) !important; }
+.dragging { opacity:0.5; }
+
+/* Modal */
+.modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.7); backdrop-filter:blur(4px); z-index:1000; display:flex; align-items:center; justify-content:center; }
+.modal-content { background:var(--card); border:1px solid var(--border); border-radius:16px; padding:24px; max-width:500px; width:90%; max-height:85vh; overflow-y:auto; animation:fadeIn 0.3s ease-out; }
+
+/* Toast */
+.toast { animation:toastIn 0.3s ease-out; padding:12px 16px; border-radius:10px; margin-bottom:8px; display:flex; align-items:center; gap:8px; font-size:14px; min-width:250px; box-shadow:0 4px 12px rgba(0,0,0,0.3); }
+.toast-success { background:rgba(46,160,67,0.9); color:#fff; }
+.toast-error { background:rgba(248,81,73,0.9); color:#fff; }
+.toast-info { background:rgba(88,166,255,0.9); color:#fff; }
+.toast-exit { animation:toastOut 0.3s ease-out forwards; }
+
+/* Alarm Popup */
+.alarm-popup { position:fixed; inset:0; background:rgba(0,0,0,0.85); backdrop-filter:blur(8px); z-index:2000; display:flex; align-items:center; justify-content:center; }
+.alarm-card { background:linear-gradient(135deg, #1c2333 0%, #222d3f 100%); border:2px solid var(--accent); border-radius:24px; padding:48px; text-align:center; max-width:460px; width:90%; animation:fadeIn 0.3s ease-out; box-shadow:0 0 60px rgba(245,158,11,0.2); }
+
+/* Nav active */
+.nav-item { transition:all 0.2s; border-radius:10px; padding:10px 14px; cursor:pointer; display:flex; align-items:center; gap:10px; color:var(--text2); font-size:14px; }
+.nav-item:hover { background:rgba(245,158,11,0.1); color:var(--text); }
+.nav-item.active { background:rgba(245,158,11,0.15); color:var(--accent); font-weight:600; }
+
+/* Week calendar cell */
+.week-cell { border-radius:10px; padding:12px 8px; text-align:center; transition:all 0.2s; }
+.week-cell-0 { background:rgba(48,54,61,0.5); }
+.week-cell-low { background:rgba(245,158,11,0.1); }
+.week-cell-mid { background:rgba(245,158,11,0.25); color:#fff; }
+.week-cell-full { background:rgba(245,158,11,0.5); color:#fff; }
+
+/* Input styles */
+.form-input { width:100%; padding:10px 14px; background:var(--bg2); border:1px solid var(--border); border-radius:10px; color:var(--text); font-size:14px; outline:none; transition:border-color 0.2s; }
+.form-input:focus { border-color:var(--accent); }
+.form-input::placeholder { color:var(--text3); }
+select.form-input { cursor:pointer; }
+textarea.form-input { resize:vertical; min-height:60px; }
+
+/* Checkbox group for alarm custom days */
+.day-checkbox { display:inline-flex; align-items:center; gap:4px; cursor:pointer; padding:4px 10px; border-radius:8px; border:1px solid var(--border); font-size:13px; transition:all 0.2s; user-select:none; }
+.day-checkbox.checked { background:rgba(245,158,11,0.15); border-color:var(--accent); color:var(--accent); }
+
+/* Background decoration */
+.bg-decoration { position:fixed; pointer-events:none; z-index:0; }
+.bg-blob1 { top:-20%; right:-10%; width:500px; height:500px; background:radial-gradient(circle, rgba(245,158,11,0.04) 0%, transparent 70%); border-radius:50%; }
+.bg-blob2 { bottom:-15%; left:-5%; width:400px; height:400px; background:radial-gradient(circle, rgba(88,166,255,0.03) 0%, transparent 70%); border-radius:50%; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration:0.01ms !important; transition-duration:0.01ms !important; }
+}
+</style>
+</head>
+<body class="min-h-screen">
+<!-- Background decorations -->
+<div class="bg-decoration bg-blob1"></div>
+<div class="bg-decoration bg-blob2"></div>
+
+<!-- Sidebar (desktop) -->
+<aside id="sidebar" class="fixed left-0 top-0 h-full w-60 bg-dark-800 border-r border-dark-500 z-50 hidden md:flex flex-col transition-all">
+  <div class="p-5 border-b border-dark-500">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-accent to-accent-dark flex items-center justify-center text-white text-lg"><i class="fa-solid fa-bolt"></i></div>
+      <div>
+        <h1 class="text-base font-heading font-bold text-white">TaskFlow</h1>
+        <span class="text-xs text-dark-400">v1.0</span>
+      </div>
+    </div>
+  </div>
+  <nav id="sidebarNav" class="flex-1 p-3 space-y-1 overflow-y-auto"></nav>
+  <div class="p-4 border-t border-dark-500 text-center">
+    <span class="text-xs text-dark-400">TaskFlow v1.0</span>
+  </div>
+</aside>
+
+<!-- Mobile header -->
+<header id="mobileHeader" class="md:hidden fixed top-0 left-0 right-0 h-14 bg-dark-800 border-b border-dark-500 z-50 flex items-center justify-between px-4">
+  <div class="flex items-center gap-2">
+    <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-accent to-accent-dark flex items-center justify-center text-white text-sm"><i class="fa-solid fa-bolt"></i></div>
+    <span class="font-heading font-bold text-white text-sm">TaskFlow</span>
+  </div>
+  <div id="mobileClock" class="text-xs text-dark-400 font-mono"></div>
+</header>
+
+<!-- Bottom nav (mobile) -->
+<nav id="bottomNav" class="md:hidden fixed bottom-0 left-0 right-0 bg-dark-800 border-t border-dark-500 z-50 flex items-center justify-around py-2 px-1"></nav>
+
+<!-- Main content -->
+<main id="mainContent" class="md:ml-60 pt-16 md:pt-0 pb-20 md:pb-6 px-4 md:px-6 relative z-10">
+  <div id="pageContainer" class="max-w-5xl mx-auto"></div>
+</main>
+
+<!-- Modal overlay container -->
+<div id="modalContainer"></div>
+
+<!-- Toast container -->
+<div id="toastContainer" class="fixed top-4 right-4 z-[9999] flex flex-col items-end"></div>
+
+<!-- Alarm popup container -->
+<div id="alarmPopupContainer"></div>
+
+<script>
+// ==================== GLOBAL STATE ====================
+let appData = null;
+let currentPage = 'today';
+let editingTaskId = null;
+let editingAlarmId = null;
+let editingCountdownId = null;
+let draggedTaskId = null;
+let chartInstances = [];
+let alarmAudioCtx = null;
+let alarmOscillators = [];
+let alarmGainNode = null;
+let alarmPlayInterval = null;
+let titleFlashInterval = null;
+let originalTitle = document.title;
+let snoozeQueue = [];
+let triggeredAlarmsMap = {};
+let currentAlarmPopup = null;
+let clockInterval = null;
+let todayRefreshInterval = null;
+let countdownRefreshInterval = null;
+
+// ==================== NAVIGATION CONFIG ====================
+const NAV_ITEMS = [
+  { id:'today', label:'今日任务', icon:'fa-calendar-day' },
+  { id:'manage', label:'任务管理', icon:'fa-tasks' },
+  { id:'countdown', label:'倒计时', icon:'fa-hourglass-half' },
+  { id:'stats', label:'周统计', icon:'fa-chart-bar' },
+  { id:'achievements', label:'成就与激励', icon:'fa-trophy' },
+  { id:'alarm', label:'闹钟', icon:'fa-bell' },
+  { id:'data', label:'数据管理', icon:'fa-database' }
+];
+
+const IMPORTANCE_MAP = { high:{label:'高',points:3}, medium:{label:'中',points:2}, low:{label:'低',points:1} };
+const LEVEL_MAP = [
+  { min:0, max:50, name:'新手', icon:'fa-seedling', color:'#2ea043' },
+  { min:51, max:150, name:'进阶达人', icon:'fa-fire', color:'#d97706' },
+  { min:151, max:Infinity, name:'效率大师', icon:'fa-crown', color:'#a855f7' }
+];
+const BADGE_DEFS = [
+  { name:'初出茅庐', desc:'完成第一个任务', icon:'fa-star', color:'#f59e0b', check:d=>d.stats.totalPoints>=1 },
+  { name:'坚持三天', desc:'连续打卡≥3天', icon:'fa-fire', color:'#ef4444', check:d=>d.stats.streakDays>=3 },
+  { name:'周而复始', desc:'连续打卡≥7天', icon:'fa-bolt', color:'#a855f7', check:d=>d.stats.streakDays>=7 },
+  { name:'积分达人', desc:'累计获得≥50积分', icon:'fa-gem', color:'#2ea043', check:d=>d.stats.totalPoints>=50 },
+  { name:'进阶之路', desc:'达到进阶达人等级', icon:'fa-shield-alt', color:'#58a6ff', check:d=>d.stats.totalPoints>=51 },
+  { name:'效率巅峰', desc:'达到效率大师等级', icon:'fa-crown', color:'#a855f7', check:d=>d.stats.totalPoints>=151 },
+  { name:'月度坚持', desc:'连续打卡≥30天', icon:'fa-trophy', color:'#f59e0b', check:d=>d.stats.streakDays>=30 },
+  { name:'百积如山', desc:'累计获得≥100积分', icon:'fa-mountain', color:'#06b6d4', check:d=>d.stats.totalPoints>=100 }
+];
+const DAY_NAMES = ['周一','周二','周三','周四','周五','周六','周日'];
+const TIME_SLOTS = [
+  {label:'早晨',start:'06:00'},{label:'上午',start:'08:00'},{label:'午前',start:'10:00'},
+  {label:'中午',start:'12:00'},{label:'下午',start:'14:00'},{label:'傍晚',start:'16:00'},
+  {label:'晚间',start:'18:00'},{label:'夜间',start:'20:00'}
+];
+
+// ==================== UTILITY FUNCTIONS ====================
+function generateId() {
+  const ts = Date.now();
+  const rand = Math.random().toString(36).substring(2,8);
+  return 'id_' + ts + '_' + rand;
+}
+
+function getToday() {
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+}
+
+function getNow() {
+  const d = new Date();
+  return String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0');
+}
+
+function getNowSeconds() {
+  const d = new Date();
+  return String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0') + ':' + String(d.getSeconds()).padStart(2,'0');
+}
+
+function formatDateCN(dateStr) {
+  if (!dateStr) return '';
+  const d = new Date(dateStr + 'T00:00:00');
+  const weekDays = ['日','一','二','三','四','五','六'];
+  return d.getFullYear() + '年' + (d.getMonth()+1) + '月' + d.getDate() + '日 周' + weekDays[d.getDay()];
+}
+
+function getWeekDates(dateStr) {
+  const d = dateStr ? new Date(dateStr + 'T00:00:00') : new Date();
+  const day = d.getDay();
+  const monday = new Date(d);
+  monday.setDate(d.getDate() - (day === 0 ? 6 : day - 1));
+  const dates = [];
+  for (let i = 0; i < 7; i++) {
+    const dd = new Date(monday);
+    dd.setDate(monday.getDate() + i);
+    dates.push(dd.getFullYear() + '-' + String(dd.getMonth()+1).padStart(2,'0') + '-' + String(dd.getDate()).padStart(2,'0'));
+  }
+  return dates;
+}
+
+function getDayOfWeek(dateStr) {
+  const d = new Date(dateStr + 'T00:00:00');
+  const day = d.getDay();
+  return day === 0 ? 7 : day;
+}
+
+function timeToMinutes(t) {
+  const [h,m] = t.split(':').map(Number);
+  return h * 60 + m;
+}
+
+function isTimeInRange(start, end, now) {
+  const s = timeToMinutes(start), e = timeToMinutes(end), n = timeToMinutes(now);
+  return n >= s && n < e;
+}
+
+function minutesBetween(start, end) {
+  return timeToMinutes(end) - timeToMinutes(start);
+}
+
+function formatRemaining(mins) {
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
+  if (h > 0) return h + '小时' + m + '分钟';
+  return m + '分钟';
+}
+
+// ==================== DATA MANAGEMENT ====================
+function loadData() {
+  try {
+    const raw = localStorage.getItem('taskflow_data');
+    if (raw) {
+      const data = JSON.parse(raw);
+      // Compatibility: ensure all fields exist
+      if (!data.alarms) data.alarms = [];
+      if (!data.weeklyHistory) data.weeklyHistory = [];
+      if (!data.stats) data.stats = { totalPoints:0, streakDays:0 };
+      if (data.tasks) {
+        data.tasks.forEach(t => {
+          if (t.preRemind === undefined) t.preRemind = false;
+        });
+      }
+      return data;
+    }
+  } catch(e) {}
+  return null;
+}
+
+function saveData() {
+  localStorage.setItem('taskflow_data', JSON.stringify(appData));
+}
+
+function initData() {
+  const existing = loadData();
+  if (existing) {
+    appData = existing;
+    return;
+  }
+  const today = getToday();
+  appData = {
+    tasks: [
+      // 2026-08-07 tasks
+      {id:generateId(),name:'晨跑锻炼',date:'2026-08-07',startTime:'06:00',endTime:'07:00',importance:'low',priority:1,notes:'公园慢跑30分钟',isRepeat:true,isCompleted:true,repeatKey:'晨跑锻炼-06:00-07:00',preRemind:false},
+      {id:generateId(),name:'阅读英语文章',date:'2026-08-07',startTime:'07:00',endTime:'08:00',importance:'medium',priority:2,notes:'精读一篇外刊',isRepeat:true,isCompleted:true,repeatKey:'阅读英语文章-07:00-08:00',preRemind:false},
+      {id:generateId(),name:'整理工作邮件',date:'2026-08-07',startTime:'08:30',endTime:'09:30',importance:'high',priority:3,notes:'回复客户邮件',isRepeat:false,isCompleted:true,repeatKey:null,preRemind:false},
+      {id:generateId(),name:'项目方案撰写',date:'2026-08-07',startTime:'09:30',endTime:'12:00',importance:'high',priority:4,notes:'完成初稿',isRepeat:false,isCompleted:false,repeatKey:null,preRemind:false},
+      {id:generateId(),name:'午休',date:'2026-08-07',startTime:'12:00',endTime:'13:00',importance:'low',priority:5,notes:'',isRepeat:true,isCompleted:true,repeatKey:'午休-12:00-13:00',preRemind:false},
+      {id:generateId(),name:'团队周会',date:'2026-08-07',startTime:'14:00',endTime:'15:30',importance:'medium',priority:6,notes:'汇报本周进度',isRepeat:false,isCompleted:false,repeatKey:null,preRemind:false},
+      {id:generateId(),name:'学习编程练习',date:'2026-08-07',startTime:'16:00',endTime:'17:30',importance:'medium',priority:7,notes:'LeetCode每日一题',isRepeat:true,isCompleted:false,repeatKey:'学习编程练习-16:00-17:30',preRemind:false},
+      {id:generateId(),name:'晚间复盘总结',date:'2026-08-07',startTime:'20:00',endTime:'21:00',importance:'low',priority:8,notes:'记录今日收获',isRepeat:true,isCompleted:false,repeatKey:'晚间复盘总结-20:00-21:00',preRemind:false},
+      // 2026-08-03 tasks (all completed)
+      {id:generateId(),name:'晨跑锻炼',date:'2026-08-03',startTime:'06:00',endTime:'07:00',importance:'low',priority:1,notes:'公园慢跑30分钟',isRepeat:true,isCompleted:true,repeatKey:'晨跑锻炼-06:00-07:00',preRemind:false},
+      {id:generateId(),name:'阅读英语文章',date:'2026-08-03',startTime:'07:00',endTime:'08:00',importance:'medium',priority:2,notes:'精读一篇外刊',isRepeat:true,isCompleted:true,repeatKey:'阅读英语文章-07:00-08:00',preRemind:false},
+      {id:generateId(),name:'整理工作邮件',date:'2026-08-03',startTime:'08:30',endTime:'09:30',importance:'high',priority:3,notes:'回复客户邮件',isRepeat:false,isCompleted:true,repeatKey:null,preRemind:false},
+      {id:generateId(),name:'项目方案撰写',date:'2026-08-03',startTime:'09:30',endTime:'12:00',importance:'high',priority:4,notes:'完成初稿',isRepeat:false,isCompleted:true,repeatKey:null,preRemind:false},
+      {id:generateId(),name:'午休',date:'2026-08-03',startTime:'12:00',endTime:'13:00',importance:'low',priority:5,notes:'',isRepeat:true,isCompleted:true,repeatKey:'午休-12:00-13:00',preRemind:false},
+      {id:generateId(),name:'晚间复盘总结',date:'2026-08-03',startTime:'20:00',endTime:'21:00',importance:'low',priority:6,notes:'记录今日收获',isRepeat:true,isCompleted:true,repeatKey:'晚间复盘总结-20:00-21:00',preRemind:false},
+      // 2026-08-04 tasks (all completed)
+      {id:generateId(),name:'晨跑锻炼',date:'2026-08-04',startTime:'06:00',endTime:'07:00',importance:'low',priority:1,notes:'公园慢跑30分钟',isRepeat:true,isCompleted:true,repeatKey:'晨跑锻炼-06:00-07:00',preRemind:false},
+      {id:generateId(),name:'阅读英语文章',date:'2026-08-04',startTime:'07:00',endTime:'08:00',importance:'medium',priority:2,notes:'精读一篇外刊',isRepeat:true,isCompleted:true,repeatKey:'阅读英语文章-07:00-08:00',preRemind:false},
+      {id:generateId(),name:'整理工作邮件',date:'2026-08-04',startTime:'08:30',endTime:'09:30',importance:'high',priority:3,notes:'回复客户邮件',isRepeat:false,isCompleted:true,repeatKey:null,preRemind:false},
+      {id:generateId(),name:'项目方案撰写',date:'2026-08-04',startTime:'09:30',endTime:'12:00',importance:'high',priority:4,notes:'完成初稿',isRepeat:false,isCompleted:true,repeatKey:null,preRemind:false},
+      {id:generateId(),name:'午休',date:'2026-08-04',startTime:'12:00',endTime:'13:00',importance:'low',priority:5,notes:'',isRepeat:true,isCompleted:true,repeatKey:'午休-12:00-13:00',preRemind:false},
+      {id:generateId(),name:'团队周会',date:'2026-08-04',startTime:'14:00',endTime:'15:30',importance:'medium',priority:6,notes:'汇报本周进度',isRepeat:false,isCompleted:true,repeatKey:null,preRemind:false},
+      {id:generateId(),name:'晚间复盘总结',date:'2026-08-04',startTime:'20:00',endTime:'21:00',importance:'low',priority:7,notes:'记录今日收获',isRepeat:true,isCompleted:true,repeatKey:'晚间复盘总结-20:00-21:00',preRemind:false},
+      // 2026-08-05 tasks (all completed)
+      {id:generateId(),name:'晨跑锻炼',date:'2026-08-05',startTime:'06:00',endTime:'07:00',importance:'low',priority:1,notes:'公园慢跑30分钟',isRepeat:true,isCompleted:true,repeatKey:'晨跑锻炼-06:00-07:00',preRemind:false},
+      {id:generateId(),name:'阅读英语文章',date:'2026-08-05',startTime:'07:00',endTime:'08:00',importance:'medium',priority:2,notes:'精读一篇外刊',isRepeat:true,isCompleted:true,repeatKey:'阅读英语文章-07:00-08:00',preRemind:false},
+      {id:generateId(),name:'整理工作邮件',date:'2026-08-05',startTime:'08:30',endTime:'09:30',importance:'high',priority:3,notes:'回复客户邮件',isRepeat:false,isCompleted:true,repeatKey:null,preRemind:false},
+      {id:generateId(),name:'午休',date:'2026-08-05',startTime:'12:00',endTime:'13:00',importance:'low',priority:4,notes:'',isRepeat:true,isCompleted:true,repeatKey:'午休-12:00-13:00',preRemind:false},
+      {id:generateId(),name:'晚间复盘总结',date:'2026-08-05',startTime:'20:00',endTime:'21:00',importance:'low',priority:5,notes:'记录今日收获',isRepeat:true,isCompleted:true,repeatKey:'晚间复盘总结-20:00-21:00',preRemind:false},
+      // 2026-08-06 tasks (all completed)
+      {id:generateId(),name:'晨跑锻炼',date:'2026-08-06',startTime:'06:00',endTime:'07:00',importance:'low',priority:1,notes:'公园慢跑30分钟',isRepeat:true,isCompleted:true,repeatKey:'晨跑锻炼-06:00-07:00',preRemind:false},
+      {id:generateId(),name:'阅读英语文章',date:'2026-08-06',startTime:'07:00',endTime:'08:00',importance:'medium',priority:2,notes:'精读一篇外刊',isRepeat:true,isCompleted:true,repeatKey:'阅读英语文章-07:00-08:00',preRemind:false},
+      {id:generateId(),name:'整理工作邮件',date:'2026-08-06',startTime:'08:30',endTime:'09:30',importance:'high',priority:3,notes:'回复客户邮件',isRepeat:false,isCompleted:true,repeatKey:null,preRemind:false},
+      {id:generateId(),name:'项目方案撰写',date:'2026-08-06',startTime:'09:30',endTime:'12:00',importance:'high',priority:4,notes:'完成初稿',isRepeat:false,isCompleted:true,repeatKey:null,preRemind:false},
+      {id:generateId(),name:'午休',date:'2026-08-06',startTime:'12:00',endTime:'13:00',importance:'low',priority:5,notes:'',isRepeat:true,isCompleted:true,repeatKey:'午休-12:00-13:00',preRemind:false},
+      {id:generateId(),name:'学习编程练习',date:'2026-08-06',startTime:'16:00',endTime:'17:30',importance:'medium',priority:6,notes:'LeetCode每日一题',isRepeat:true,isCompleted:true,repeatKey:'学习编程练习-16:00-17:30',preRemind:false}
+    ],
+    countdowns: [
+      {id:generateId(),name:'期末考试',targetDate:'2026-09-15'},
+      {id:generateId(),name:'国庆假期',targetDate:'2026-10-01'}
+    ],
+    stats: { totalPoints:126, streakDays:4 },
+    weeklyHistory: [
+      {weekStart:'2026-07-13',rate:75},
+      {weekStart:'2026-07-20',rate:82},
+      {weekStart:'2026-07-27',rate:88}
+    ],
+    alarms: [
+      {id:generateId(),name:'晨读提醒',time:'06:30',repeatRule:'daily',repeatDays:[],notes:'',enabled:true,isTaskLinked:false,taskId:null,date:null},
+      {id:generateId(),name:'休息提醒',time:'22:00',repeatRule:'daily',repeatDays:[],notes:'注意休息，早睡早起',enabled:true,isTaskLinked:false,taskId:null,date:null}
+    ]
+  };
+  saveData();
+}
+
+// ==================== REPEAT TASK GENERATION ====================
+function generateRepeatTasks() {
+  const today = getToday();
+  const todayTasks = appData.tasks.filter(t => t.date === today);
+  const todayRepeatKeys = new Set(todayTasks.filter(t => t.repeatKey).map(t => t.repeatKey));
+  const allRepeatTasks = appData.tasks.filter(t => t.isRepeat && t.repeatKey);
+  const missingKeys = new Set();
+  allRepeatTasks.forEach(t => {
+    if (!todayRepeatKeys.has(t.repeatKey)) missingKeys.add(t.repeatKey);
+  });
+  if (missingKeys.size === 0) return;
+  let newTasks = [];
+  missingKeys.forEach(key => {
+    const instances = allRepeatTasks.filter(t => t.repeatKey === key);
+    instances.sort((a,b) => b.date.localeCompare(a.date));
+    const latest = instances[0];
+    const newTask = {
+      ...latest,
+      id: generateId(),
+      date: today,
+      isCompleted: false,
+      preRemind: false
+    };
+    newTasks.push(newTask);
+  });
+  if (newTasks.length > 0) {
+    appData.tasks.push(...newTasks);
+    // Re-assign priorities for today
+    const todayAll = appData.tasks.filter(t => t.date === today);
+    todayAll.sort((a,b) => a.priority - b.priority);
+    todayAll.forEach((t,i) => t.priority = i + 1);
+    saveData();
+  }
+}
+
+// ==================== STREAK CALCULATION ====================
+function calculateStreak() {
+  let streak = 0;
+  const today = getToday();
+  const yesterday = new Date(Date.now() - 86400000);
+  const yesterdayStr = yesterday.getFullYear() + '-' + String(yesterday.getMonth()+1).padStart(2,'0') + '-' + String(yesterday.getDate()).padStart(2,'0');
+  let checkDate = new Date(yesterday);
+  while (true) {
+    const ds = checkDate.getFullYear() + '-' + String(checkDate.getMonth()+1).padStart(2,'0') + '-' + String(checkDate.getDate()).padStart(2,'0');
+    const dayTasks = appData.tasks.filter(t => t.date === ds);
+    if (dayTasks.length === 0) break;
+    const allDone = dayTasks.every(t => t.isCompleted);
+    if (!allDone) break;
+    streak++;
+    checkDate.setDate(checkDate.getDate() - 1);
+  }
+  // Check today
+  const todayTasks = appData.tasks.filter(t => t.date === today);
+  if (todayTasks.length > 0 && todayTasks.every(t => t.isCompleted)) {
+    streak++;
+  }
+  return streak;
+}
+
+function updateStreak() {
+  appData.stats.streakDays = calculateStreak();
+  saveData();
+}
+
+// ==================== TASK-ALARM LINKAGE ====================
+function syncTaskAlarm(task) {
+  if (task.preRemind) {
+    const existing = appData.alarms.find(a => a.isTaskLinked && a.taskId === task.id);
+    if (existing) {
+      existing.name = task.name;
+      existing.time = task.startTime;
+      existing.date = task.date;
+      existing.enabled = true;
+    } else {
+      appData.alarms.push({
+        id: generateId(),
+        name: task.name,
+        time: task.startTime,
+        repeatRule: 'once',
+        repeatDays: [],
+        notes: '任务提醒',
+        enabled: true,
+        isTaskLinked: true,
+        taskId: task.id,
+        date: task.date
+      });
+    }
+  } else {
+    appData.alarms = appData.alarms.filter(a => !(a.isTaskLinked && a.taskId === task.id));
+  }
+  saveData();
+}
+
+function removeTaskAlarm(taskId) {
+  appData.alarms = appData.alarms.filter(a => !(a.isTaskLinked && a.taskId === taskId));
+  saveData();
+}
+
+// ==================== TOAST ====================
+function showToast(message, type) {
+  type = type || 'info';
+  const container = document.getElementById('toastContainer');
+  const toast = document.createElement('div');
+  toast.className = 'toast toast-' + type;
+  const icons = { success:'fa-check-circle', error:'fa-exclamation-circle', info:'fa-info-circle' };
+  toast.innerHTML = '<i class="fa-solid ' + (icons[type]||icons.info) + '"></i><span>' + message + '</span>';
+  container.appendChild(toast);
+  setTimeout(() => {
+    toast.classList.add('toast-exit');
+    setTimeout(() => toast.remove(), 300);
+  }, 2500);
+}
+
+// ==================== CONFIRM DIALOG ====================
+function showConfirm(title, message, onConfirm, confirmText) {
+  confirmText = confirmText || '确认';
+  const container = document.getElementById('modalContainer');
+  container.innerHTML = `
+    <div class="modal-overlay" id="confirmOverlay">
+      <div class="modal-content" style="max-width:400px">
+        <h3 class="font-heading font-bold text-lg mb-3">${title}</h3>
+        <p class="text-sm text-dark-400 mb-6" style="color:var(--text2)">${message}</p>
+        <div class="flex gap-3 justify-end">
+          <button onclick="closeConfirm()" class="px-4 py-2 rounded-lg text-sm" style="background:var(--border);color:var(--text2)">取消</button>
+          <button id="confirmBtn" class="px-4 py-2 rounded-lg text-sm text-white" style="background:var(--error)">${confirmText}</button>
+        </div>
+      </div>
+    </div>
+  `;
+  document.getElementById('confirmBtn').onclick = () => { closeConfirm(); onConfirm(); };
+}
+
+function closeConfirm() {
+  document.getElementById('modalContainer').innerHTML = '';
+}
+
+// ==================== NAVIGATION ====================
+function renderNav() {
+  const sidebarNav = document.getElementById('sidebarNav');
+  const bottomNav = document.getElementById('bottomNav');
+  sidebarNav.innerHTML = NAV_ITEMS.map(item =>
+    '<div class="nav-item' + (currentPage===item.id?' active':'') + '" data-page="' + item.id + '"><i class="fa-solid ' + item.icon + ' w-5 text-center"></i><span class="hidden md:inline">' + item.label + '</span></div>'
+  ).join('');
+  bottomNav.innerHTML = NAV_ITEMS.map(item =>
+    '<div class="flex flex-col items-center gap-1 cursor-pointer py-1 px-2 rounded-lg transition-colors' + (currentPage===item.id?' text-accent':' text-dark-400') + '" data-page="' + item.id + '"><i class="fa-solid ' + item.icon + ' text-lg"></i><span class="text-[10px]">' + item.label + '</span></div>'
+  ).join('');
+  // Bind events
+  document.querySelectorAll('[data-page]').forEach(el => {
+    el.onclick = () => switchPage(el.dataset.page);
+  });
+}
+
+function switchPage(page) {
+  // Dispose charts if leaving stats
+  if (currentPage === 'stats') disposeCharts();
+  currentPage = page;
+  renderNav();
+  renderPage();
+  // Scroll to top
+  window.scrollTo(0,0);
+}
+
+// ==================== PAGE RENDERING ====================
+function renderPage() {
+  const container = document.getElementById('pageContainer');
+  switch(currentPage) {
+    case 'today': renderTodayPage(container); break;
+    case 'manage': renderManagePage(container); break;
+    case 'countdown': renderCountdownPage(container); break;
+    case 'stats': renderStatsPage(container); break;
+    case 'achievements': renderAchievementsPage(container); break;
+    case 'alarm': renderAlarmPage(container); break;
+    case 'data': renderDataPage(container); break;
+  }
+}
+
+// ==================== TODAY PAGE ====================
+function renderTodayPage(container) {
+  const today = getToday();
+  const now = getNow();
+  const todayTasks = appData.tasks.filter(t => t.date === today).sort((a,b) => a.priority - b.priority);
+  const done = todayTasks.filter(t => t.isCompleted).length;
+  const total = todayTasks.length;
+  const pct = total > 0 ? Math.round(done/total*100) : 0;
+
+  // Current/next task
+  let reminder = '';
+  const activeTask = todayTasks.find(t => !t.isCompleted && isTimeInRange(t.startTime, t.endTime, now));
+  if (activeTask) {
+    const rem = minutesBetween(now, activeTask.endTime);
+    reminder = '<div class="card flex items-center gap-3 mb-4 animate-fadeIn" style="border-left:3px solid var(--accent)"><i class="fa-solid fa-bell text-accent"></i><span class="text-sm">当前任务：<strong>' + activeTask.name + '</strong> 剩余 ' + formatRemaining(rem) + '</span></div>';
+  } else {
+    const upcoming = todayTasks.filter(t => !t.isCompleted && t.startTime > now).sort((a,b) => a.startTime.localeCompare(b.startTime));
+    if (upcoming.length > 0) {
+      const next = upcoming[0];
+      const rem = minutesBetween(now, next.startTime);
+      reminder = '<div class="card flex items-center gap-3 mb-4 animate-fadeIn" style="border-left:3px solid var(--info)"><i class="fa-solid fa-bell" style="color:var(--info)"></i><span class="text-sm">下一任务：<strong>' + next.name + '</strong> 将在 ' + formatRemaining(rem) + '后开始</span></div>';
+    }
+  }
+
+  // Task cards
+  let taskCards = '';
+  if (todayTasks.length === 0) {
+    taskCards = '<div class="text-center py-16"><i class="fa-solid fa-calendar-check text-4xl mb-4" style="color:var(--text3)"></i><p style="color:var(--text3)">今天还没有任务，去任务管理添加吧</p></div>';
+  } else {
+    taskCards = todayTasks.map(task => {
+      const isCurrent = !task.isCompleted && isTimeInRange(task.startTime, task.endTime, now);
+      const isExpired = !task.isCompleted && now >= task.endTime;
+      const impClass = 'badge-' + task.importance;
+      let statusBadge = '';
+      if (task.isCompleted) statusBadge = '';
+      else if (isCurrent) statusBadge = '<span class="badge" style="background:rgba(88,166,255,0.15);color:#58a6ff;border:1px solid rgba(88,166,255,0.3)">进行中</span>';
+      else if (isExpired) statusBadge = '<span class="badge" style="background:rgba(248,81,73,0.15);color:#f85149;border:1px solid rgba(248,81,73,0.3)">已过期</span>';
+      const completedStyle = task.isCompleted ? 'opacity:0.5;' : '';
+      const nameStyle = task.isCompleted ? 'text-decoration:line-through;' : '';
+      return '<div class="card mb-3 animate-fadeIn' + (isCurrent?' animate-glow':'') + '" draggable="true" data-task-id="' + task.id + '" style="' + completedStyle + 'border-left:3px solid ' + (task.importance==='high'?'#f85149':task.importance==='medium'?'#f59e0b':'#2ea043') + '">' +
+        '<div class="flex items-center gap-3">' +
+          '<i class="fa-solid fa-grip-vertical cursor-grab" style="color:var(--text3)" title="拖拽排序"></i>' +
+          '<label class="toggle-switch" style="flex-shrink:0"><input type="checkbox" ' + (task.isCompleted?'checked':'') + ' onchange="toggleTaskComplete(\'' + task.id + '\')"><span class="toggle-slider"></span></label>' +
+          '<div class="flex-1 min-w-0">' +
+            '<div class="flex items-center gap-2 flex-wrap">' +
+              '<span class="font-medium text-sm" style="' + nameStyle + '">' + task.name + '</span>' +
+              statusBadge +
+            '</div>' +
+            '<div class="text-xs mt-1" style="color:var(--text2)">' + task.startTime + ' - ' + task.endTime + (task.notes?' · ' + task.notes:'') + '</div>' +
+          '</div>' +
+          '<div class="flex items-center gap-2 flex-shrink-0">' +
+            '<span class="badge ' + impClass + '">' + IMPORTANCE_MAP[task.importance].label + '</span>' +
+            '<span class="text-xs font-mono" style="color:var(--text3)">#' + task.priority + '</span>' +
+            '<button onclick="moveTaskPriority(\'' + task.id + '\',-1)" class="text-xs px-1 py-0.5 rounded hover:bg-dark-600" style="color:var(--text3)" title="上移"><i class="fa-solid fa-chevron-up"></i></button>' +
+            '<button onclick="moveTaskPriority(\'' + task.id + '\',1)" class="text-xs px-1 py-0.5 rounded hover:bg-dark-600" style="color:var(--text3)" title="下移"><i class="fa-solid fa-chevron-down"></i></button>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+  }
+
+  container.innerHTML = '<div class="animate-fadeIn">' +
+    '<div class="flex items-center justify-between mb-6">' +
+      '<div><h2 class="font-heading font-bold text-2xl">今日任务</h2><p class="text-sm mt-1" style="color:var(--text2)">' + formatDateCN(today) + '</p></div>' +
+      '<div id="todayClock" class="font-mono text-xl font-heading" style="color:var(--accent)">' + getNowSeconds() + '</div>' +
+    '</div>' +
+    '<div class="card mb-4">' +
+      '<div class="flex items-center justify-between mb-2">' +
+        '<span class="text-sm font-medium">今日进度</span>' +
+        '<span class="text-sm" style="color:var(--text2)">已完成 ' + done + ' / 共 ' + total + ' 项 · ' + pct + '%</span>' +
+      '</div>' +
+      '<div class="w-full h-2 rounded-full" style="background:var(--border)">' +
+        '<div class="h-2 rounded-full transition-all duration-500" style="width:' + pct + '%;background:linear-gradient(90deg,var(--accent),var(--accent-dark));animation:progressFill 1s ease-out"></div>' +
+      '</div>' +
+    '</div>' +
+    reminder +
+    '<div id="todayTaskList">' + taskCards + '</div>' +
+  '</div>';
+
+  // Setup drag and drop
+  setupDragDrop();
+}
+
+function setupDragDrop() {
+  const list = document.getElementById('todayTaskList');
+  if (!list) return;
+  const cards = list.querySelectorAll('[draggable="true"]');
+  cards.forEach(card => {
+    card.addEventListener('dragstart', e => {
+      draggedTaskId = card.dataset.taskId;
+      card.classList.add('dragging');
+      e.dataTransfer.effectAllowed = 'move';
+    });
+    card.addEventListener('dragend', () => {
+      card.classList.remove('dragging');
+      draggedTaskId = null;
+      document.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over'));
+    });
+    card.addEventListener('dragover', e => {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'move';
+      document.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over'));
+      card.classList.add('drag-over');
+    });
+    card.addEventListener('dragleave', () => {
+      card.classList.remove('drag-over');
+    });
+    card.addEventListener('drop', e => {
+      e.preventDefault();
+      card.classList.remove('drag-over');
+      if (!draggedTaskId || draggedTaskId === card.dataset.taskId) return;
+      const today = getToday();
+      const todayTasks = appData.tasks.filter(t => t.date === today).sort((a,b) => a.priority - b.priority);
+      const fromIdx = todayTasks.findIndex(t => t.id === draggedTaskId);
+      const toIdx = todayTasks.findIndex(t => t.id === card.dataset.taskId);
+      if (fromIdx < 0 || toIdx < 0) return;
+      const [moved] = todayTasks.splice(fromIdx, 1);
+      todayTasks.splice(toIdx, 0, moved);
+      todayTasks.forEach((t,i) => t.priority = i + 1);
+      saveData();
+      renderTodayPage(document.getElementById('pageContainer'));
+    });
+  });
+}
+
+function moveTaskPriority(taskId, direction) {
+  const today = getToday();
+  const todayTasks = appData.tasks.filter(t => t.date === today).sort((a,b) => a.priority - b.priority);
+  const idx = todayTasks.findIndex(t => t.id === taskId);
+  const newIdx = idx + direction;
+  if (newIdx < 0 || newIdx >= todayTasks.length) return;
+  [todayTasks[idx].priority, todayTasks[newIdx].priority] = [todayTasks[newIdx].priority, todayTasks[idx].priority];
+  saveData();
+  renderTodayPage(document.getElementById('pageContainer'));
+}
+
+function toggleTaskComplete(taskId) {
+  const task = appData.tasks.find(t => t.id === taskId);
+  if (!task) return;
+  task.isCompleted = !task.isCompleted;
+  if (task.isCompleted) {
+    const pts = IMPORTANCE_MAP[task.importance].points;
+    appData.stats.totalPoints += pts;
+    showToast('任务已完成，+' + pts + '积分', 'success');
+  } else {
+    const pts = IMPORTANCE_MAP[task.importance].points;
+    appData.stats.totalPoints = Math.max(0, appData.stats.totalPoints - pts);
+    showToast('已取消完成', 'info');
+  }
+  updateStreak();
+  saveData();
+  renderPage();
+}
+
+// ==================== MANAGE PAGE ====================
+let manageFilter = { date:'', importance:'all', search:'' };
+
+function renderManagePage(container) {
+  if (!manageFilter.date) manageFilter.date = getToday();
+  let tasks = [...appData.tasks];
+  if (manageFilter.date) tasks = tasks.filter(t => t.date === manageFilter.date);
+  if (manageFilter.importance !== 'all') tasks = tasks.filter(t => t.importance === manageFilter.importance);
+  if (manageFilter.search) {
+    const q = manageFilter.search.toLowerCase();
+    tasks = tasks.filter(t => t.name.toLowerCase().includes(q) || (t.notes && t.notes.toLowerCase().includes(q)));
+  }
+  tasks.sort((a,b) => b.date.localeCompare(a.date) || a.priority - b.priority);
+  const today = getToday();
+  const now = getNow();
+
+  let taskList = '';
+  if (tasks.length === 0) {
+    taskList = '<div class="text-center py-16"><i class="fa-solid fa-search text-4xl mb-4" style="color:var(--text3)"></i><p style="color:var(--text3)">没有找到匹配的任务</p></div>';
+  } else {
+    taskList = tasks.map(task => {
+      const isExpired = !task.isCompleted && task.date < today;
+      const impClass = 'badge-' + task.importance;
+      const completedStyle = task.isCompleted ? 'opacity:0.5;' : '';
+      const nameStyle = task.isCompleted ? 'text-decoration:line-through;' : '';
+      const postponeBtn = isExpired ? '<button onclick="postponeTask(\'' + task.id + '\')" class="text-xs px-2 py-1 rounded-lg hover:bg-dark-600" style="color:var(--accent)" title="顺延到今天"><i class="fa-solid fa-forward"></i> 顺延</button>' : '';
+      return '<div class="card mb-2 animate-fadeIn" style="' + completedStyle + '">' +
+        '<div class="flex items-center gap-3">' +
+          '<label class="toggle-switch" style="flex-shrink:0"><input type="checkbox" ' + (task.isCompleted?'checked':'') + ' onchange="toggleTaskComplete(\'' + task.id + '\')"><span class="toggle-slider"></span></label>' +
+          '<div class="flex-1 min-w-0">' +
+            '<div class="flex items-center gap-2 flex-wrap">' +
+              '<span class="font-medium text-sm" style="' + nameStyle + '">' + task.name + '</span>' +
+              (isExpired?'<span class="badge" style="background:rgba(248,81,73,0.15);color:#f85149;border:1px solid rgba(248,81,73,0.3)">过期</span>':'') +
+              (task.isRepeat?'<span class="text-xs" style="color:var(--accent)"><i class="fa-solid fa-redo-alt"></i> 每日</span>':'') +
+            '</div>' +
+            '<div class="text-xs mt-1" style="color:var(--text2)">' + task.date + ' ' + task.startTime + '-' + task.endTime + (task.notes?' · ' + task.notes:'') + '</div>' +
+          '</div>' +
+          '<div class="flex items-center gap-2 flex-shrink-0">' +
+            '<span class="badge ' + impClass + '">' + IMPORTANCE_MAP[task.importance].label + '</span>' +
+            postponeBtn +
+            '<button onclick="openTaskForm(\'' + task.id + '\')" class="text-xs px-2 py-1 rounded-lg hover:bg-dark-600" style="color:var(--text2)" title="编辑"><i class="fa-solid fa-pen"></i></button>' +
+            '<button onclick="deleteTask(\'' + task.id + '\')" class="text-xs px-2 py-1 rounded-lg hover:bg-dark-600" style="color:var(--error)" title="删除"><i class="fa-solid fa-trash"></i></button>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+  }
+
+  container.innerHTML = '<div class="animate-fadeIn">' +
+    '<div class="flex items-center justify-between mb-6">' +
+      '<h2 class="font-heading font-bold text-2xl">任务管理</h2>' +
+      '<button onclick="openTaskForm()" class="px-4 py-2 rounded-lg text-sm font-medium text-white flex items-center gap-2" style="background:var(--accent)"><i class="fa-solid fa-plus"></i> 添加任务</button>' +
+    '</div>' +
+    '<div class="card mb-4"><div class="flex flex-wrap gap-3 items-center">' +
+      '<input type="date" class="form-input" style="width:auto" value="' + manageFilter.date + '" onchange="manageFilter.date=this.value;renderManagePage(document.getElementById(\'pageContainer\'))">' +
+      '<select class="form-input" style="width:auto" onchange="manageFilter.importance=this.value;renderManagePage(document.getElementById(\'pageContainer\'))">' +
+        '<option value="all"' + (manageFilter.importance==='all'?' selected':'') + '>全部</option>' +
+        '<option value="high"' + (manageFilter.importance==='high'?' selected':'') + '>高</option>' +
+        '<option value="medium"' + (manageFilter.importance==='medium'?' selected':'') + '>中</option>' +
+        '<option value="low"' + (manageFilter.importance==='low'?' selected':'') + '>低</option>' +
+      '</select>' +
+      '<input type="text" class="form-input" style="width:auto;min-width:180px" placeholder="搜索任务名称或备注" value="' + manageFilter.search + '" oninput="manageFilter.search=this.value;renderManagePage(document.getElementById(\'pageContainer\'))">' +
+    '</div></div>' +
+    taskList +
+  '</div>';
+}
+
+function postponeTask(taskId) {
+  const task = appData.tasks.find(t => t.id === taskId);
+  if (!task) return;
+  task.date = getToday();
+  task.isCompleted = false;
+  saveData();
+  showToast('已顺延到今天', 'success');
+  renderManagePage(document.getElementById('pageContainer'));
+}
+
+function deleteTask(taskId) {
+  showConfirm('确认操作', '确定要删除这个任务吗？此操作不可撤销。', () => {
+    appData.tasks = appData.tasks.filter(t => t.id !== taskId);
+    removeTaskAlarm(taskId);
+    saveData();
+    showToast('任务已删除', 'success');
+    renderPage();
+  });
+}
+
+// ==================== TASK FORM ====================
+function openTaskForm(taskId) {
+  editingTaskId = taskId || null;
+  const task = taskId ? appData.tasks.find(t => t.id === taskId) : null;
+  const today = getToday();
+  const todayCount = appData.tasks.filter(t => t.date === (task?task.date:today)).length;
+  const container = document.getElementById('modalContainer');
+  container.innerHTML = `
+    <div class="modal-overlay" onclick="if(event.target===this)closeTaskForm()">
+      <div class="modal-content">
+        <h3 class="font-heading font-bold text-lg mb-4">${task?'编辑任务':'添加任务'}</h3>
+        <div class="space-y-4">
+          <div>
+            <label class="text-sm font-medium mb-1 block">任务名称 <span style="color:var(--error)">*</span></label>
+            <input id="tf_name" type="text" class="form-input" placeholder="请输入任务名称" value="${task?task.name:''}">
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="text-sm font-medium mb-1 block">日期 <span style="color:var(--error)">*</span></label>
+              <input id="tf_date" type="date" class="form-input" value="${task?task.date:today}">
+            </div>
+            <div>
+              <label class="text-sm font-medium mb-1 block">优先级</label>
+              <input id="tf_priority" type="number" class="form-input" min="1" value="${task?task.priority:todayCount+1}">
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="text-sm font-medium mb-1 block">开始时间 <span style="color:var(--error)">*</span></label>
+              <input id="tf_start" type="time" class="form-input" value="${task?task.startTime:''}">
+            </div>
+            <div>
+              <label class="text-sm font-medium mb-1 block">结束时间 <span style="color:var(--error)">*</span></label>
+              <input id="tf_end" type="time" class="form-input" value="${task?task.endTime:''}">
+            </div>
+          </div>
+          <div>
+            <label class="text-sm font-medium mb-1 block">重要程度 <span style="color:var(--error)">*</span></label>
+            <select id="tf_importance" class="form-input">
+              <option value="high"${task&&task.importance==='high'?' selected':''}>高</option>
+              <option value="medium"${!task||task.importance==='medium'?' selected':''}>中</option>
+              <option value="low"${task&&task.importance==='low'?' selected':''}>低</option>
+            </select>
+          </div>
+          <div>
+            <label class="text-sm font-medium mb-1 block">备注</label>
+            <textarea id="tf_notes" class="form-input" placeholder="选填备注...">${task?task.notes:''}</textarea>
+          </div>
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <label class="text-sm font-medium">每日重复</label>
+              <label class="toggle-switch"><input id="tf_repeat" type="checkbox" ${task&&task.isRepeat?'checked':''}><span class="toggle-slider"></span></label>
+            </div>
+            <div class="flex items-center gap-2">
+              <label class="text-sm font-medium">开始前提醒</label>
+              <label class="toggle-switch"><input id="tf_preRemind" type="checkbox" ${task&&task.preRemind?'checked':''}><span class="toggle-slider"></span></label>
+            </div>
+          </div>
+        </div>
+        <div class="flex gap-3 justify-end mt-6">
+          <button onclick="closeTaskForm()" class="px-4 py-2 rounded-lg text-sm" style="background:var(--border);color:var(--text2)">取消</button>
+          <button onclick="saveTaskForm()" class="px-4 py-2 rounded-lg text-sm text-white font-medium" style="background:var(--accent)">保存</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function closeTaskForm() {
+  document.getElementById('modalContainer').innerHTML = '';
+  editingTaskId = null;
+}
+
+function saveTaskForm() {
+  const name = document.getElementById('tf_name').value.trim();
+  const date = document.getElementById('tf_date').value;
+  const priority = parseInt(document.getElementById('tf_priority').value) || 1;
+  const startTime = document.getElementById('tf_start').value;
+  const endTime = document.getElementById('tf_end').value;
+  const importance = document.getElementById('tf_importance').value;
+  const notes = document.getElementById('tf_notes').value.trim();
+  const isRepeat = document.getElementById('tf_repeat').checked;
+  const preRemind = document.getElementById('tf_preRemind').checked;
+
+  if (!name) { showToast('请输入任务名称','error'); return; }
+  if (!date) { showToast('请选择日期','error'); return; }
+  if (!startTime || !endTime) { showToast('请设置开始和结束时间','error'); return; }
+  if (endTime <= startTime) { showToast('结束时间必须晚于开始时间','error'); return; }
+
+  if (editingTaskId) {
+    const task = appData.tasks.find(t => t.id === editingTaskId);
+    if (task) {
+      task.name = name; task.date = date; task.priority = priority;
+      task.startTime = startTime; task.endTime = endTime;
+      task.importance = importance; task.notes = notes;
+      task.isRepeat = isRepeat; task.preRemind = preRemind;
+      task.repeatKey = isRepeat ? (name + '-' + startTime + '-' + endTime) : null;
+      syncTaskAlarm(task);
+      showToast('任务已更新','success');
+    }
+  } else {
+    const newTask = {
+      id: generateId(), name, date, priority, startTime, endTime,
+      importance, notes, isRepeat, isCompleted: false,
+      repeatKey: isRepeat ? (name + '-' + startTime + '-' + endTime) : null,
+      preRemind
+    };
+    appData.tasks.push(newTask);
+    syncTaskAlarm(newTask);
+    showToast('任务已添加','success');
+  }
+  saveData();
+  closeTaskForm();
+  renderPage();
+}
+
+// ==================== COUNTDOWN PAGE ====================
+function renderCountdownPage(container) {
+  const today = getToday();
+  const now = getNow();
+  const todayTasks = appData.tasks.filter(t => t.date === today).sort((a,b) => a.priority - b.priority);
+
+  // Task reminders
+  let taskReminders = '';
+  const activeTasks = todayTasks.filter(t => !t.isCompleted && isTimeInRange(t.startTime, t.endTime, now));
+  const upcomingTasks = todayTasks.filter(t => !t.isCompleted && t.startTime > now).sort((a,b) => a.startTime.localeCompare(b.startTime));
+  if (activeTasks.length > 0) {
+    taskReminders += activeTasks.map(t => {
+      const rem = minutesBetween(now, t.endTime);
+      return '<div class="flex items-center gap-2 py-2"><i class="fa-solid fa-play-circle" style="color:var(--accent)"></i><span class="text-sm">' + t.name + ' 进行中，剩余 ' + formatRemaining(rem) + '</span></div>';
+    }).join('');
+  }
+  if (upcomingTasks.length > 0) {
+    taskReminders += upcomingTasks.slice(0,5).map(t => {
+      const rem = minutesBetween(now, t.startTime);
+      return '<div class="flex items-center gap-2 py-2"><i class="fa-solid fa-clock" style="color:var(--info)"></i><span class="text-sm">' + t.name + ' 将在 ' + formatRemaining(rem) + '后开始</span></div>';
+    }).join('');
+  }
+  if (!taskReminders) {
+    taskReminders = '<p class="text-sm py-2" style="color:var(--text3)">今日没有待进行的任务提醒</p>';
+  }
+
+  // Countdown events
+  let countdownCards = '';
+  if (appData.countdowns.length === 0) {
+    countdownCards = '<div class="text-center py-12"><i class="fa-solid fa-hourglass-half text-4xl mb-4" style="color:var(--text3)"></i><p style="color:var(--text3)">还没有倒计时事件，点击上方按钮添加</p></div>';
+  } else {
+    countdownCards = appData.countdowns.map(cd => {
+      const target = new Date(cd.targetDate + 'T00:00:00');
+      const now2 = new Date();
+      const diff = target.getTime() - now2.getTime();
+      const days = Math.max(0, Math.floor(diff / 86400000));
+      const hours = Math.max(0, Math.floor((diff % 86400000) / 3600000));
+      const mins = Math.max(0, Math.floor((diff % 3600000) / 60000));
+      const secs = Math.max(0, Math.floor((diff % 60000) / 1000));
+      return '<div class="card mb-3 animate-fadeIn">' +
+        '<div class="flex items-center justify-between">' +
+          '<div>' +
+            '<h4 class="font-heading font-bold text-base">' + cd.name + '</h4>' +
+            '<div class="font-mono text-2xl font-bold mt-2" style="color:var(--accent)" id="cd_' + cd.id + '">' + days + ':' + String(hours).padStart(2,'0') + ':' + String(mins).padStart(2,'0') + ':' + String(secs).padStart(2,'0') + '</div>' +
+            '<p class="text-xs mt-1" style="color:var(--text2)">' + formatDateCN(cd.targetDate) + '</p>' +
+          '</div>' +
+          '<button onclick="deleteCountdown(\'' + cd.id + '\')" class="text-sm px-3 py-1.5 rounded-lg hover:bg-dark-600" style="color:var(--error)"><i class="fa-solid fa-trash"></i></button>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+  }
+
+  container.innerHTML = '<div class="animate-fadeIn">' +
+    '<div class="flex items-center justify-between mb-6">' +
+      '<h2 class="font-heading font-bold text-2xl">倒计时</h2>' +
+      '<button onclick="openCountdownForm()" class="px-4 py-2 rounded-lg text-sm font-medium text-white flex items-center gap-2" style="background:var(--accent)"><i class="fa-solid fa-plus"></i> 添加倒计时</button>' +
+    '</div>' +
+    '<div class="card mb-4"><div class="flex items-center gap-2 mb-2"><i class="fa-solid fa-bell" style="color:var(--accent)"></i><h4 class="font-heading font-bold text-sm">今日任务提醒</h4></div>' + taskReminders + '</div>' +
+    '<div><div class="flex items-center gap-2 mb-4"><i class="fa-solid fa-hourglass-half" style="color:var(--accent)"></i><h4 class="font-heading font-bold text-sm">事件倒计时</h4></div>' + countdownCards + '</div>' +
+  '</div>';
+}
+
+function openCountdownForm() {
+  const container = document.getElementById('modalContainer');
+  container.innerHTML = `
+    <div class="modal-overlay" onclick="if(event.target===this)closeCountdownForm()">
+      <div class="modal-content" style="max-width:400px">
+        <h3 class="font-heading font-bold text-lg mb-4">添加倒计时</h3>
+        <div class="space-y-4">
+          <div><label class="text-sm font-medium mb-1 block">事件名称 <span style="color:var(--error)">*</span></label><input id="cf_name" type="text" class="form-input" placeholder="如：期末考试"></div>
+          <div><label class="text-sm font-medium mb-1 block">目标日期 <span style="color:var(--error)">*</span></label><input id="cf_date" type="date" class="form-input"></div>
+        </div>
+        <div class="flex gap-3 justify-end mt-6">
+          <button onclick="closeCountdownForm()" class="px-4 py-2 rounded-lg text-sm" style="background:var(--border);color:var(--text2)">取消</button>
+          <button onclick="saveCountdownForm()" class="px-4 py-2 rounded-lg text-sm text-white font-medium" style="background:var(--accent)">保存</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function closeCountdownForm() { document.getElementById('modalContainer').innerHTML = ''; }
+
+function saveCountdownForm() {
+  const name = document.getElementById('cf_name').value.trim();
+  const targetDate = document.getElementById('cf_date').value;
+  if (!name) { showToast('请输入事件名称','error'); return; }
+  if (!targetDate) { showToast('请选择目标日期','error'); return; }
+  appData.countdowns.push({ id:generateId(), name, targetDate });
+  saveData();
+  showToast('倒计时已添加','success');
+  closeCountdownForm();
+  renderCountdownPage(document.getElementById('pageContainer'));
+}
+
+function deleteCountdown(id) {
+  showConfirm('确认操作', '确定要删除这个倒计时吗？', () => {
+    appData.countdowns = appData.countdowns.filter(c => c.id !== id);
+    saveData();
+    showToast('倒计时已删除','success');
+    renderCountdownPage(document.getElementById('pageContainer'));
+  });
+}
+
+// ==================== STATS PAGE ====================
+function disposeCharts() {
+  chartInstances.forEach(c => { try { c.dispose(); } catch(e){} });
+  chartInstances = [];
+}
+
+function renderStatsPage(container) {
+  disposeCharts();
+  const weekDates = getWeekDates();
+  const today = getToday();
+  const weekTasks = appData.tasks.filter(t => weekDates.includes(t.date));
+  const weekDone = weekTasks.filter(t => t.isCompleted).length;
+  const weekTotal = weekTasks.length;
+  const weekRate = weekTotal > 0 ? Math.round(weekDone/weekTotal*100) : 0;
+
+  // Daily stats
+  const dailyStats = weekDates.map(d => {
+    const dt = appData.tasks.filter(t => t.date === d);
+    return { date:d, total:dt.length, done:dt.filter(t=>t.isCompleted).length };
+  });
+
+  // Importance distribution
+  const impDist = { high:{total:0,done:0}, medium:{total:0,done:0}, low:{total:0,done:0} };
+  weekTasks.forEach(t => { impDist[t.importance].total++; if(t.isCompleted) impDist[t.importance].done++; });
+
+  // Week calendar
+  const weekCalHtml = weekDates.map((d,i) => {
+    const dt = appData.tasks.filter(t => t.date === d);
+    const rate = dt.length > 0 ? Math.round(dt.filter(t=>t.isCompleted).length/dt.length*100) : 0;
+    let cellClass = 'week-cell week-cell-0';
+    if (rate > 0 && rate < 50) cellClass = 'week-cell week-cell-low';
+    else if (rate >= 50 && rate < 100) cellClass = 'week-cell week-cell-mid';
+    else if (rate === 100 && dt.length > 0) cellClass = 'week-cell week-cell-full';
+    const dd = new Date(d + 'T00:00:00');
+    return '<div class="' + cellClass + '">' +
+      '<div class="text-xs font-medium" style="color:var(--text2)">' + DAY_NAMES[i] + '</div>' +
+      '<div class="text-lg font-heading font-bold mt-1">' + dd.getDate() + '</div>' +
+      '<div class="text-xs mt-1" style="color:var(--text3)">' + rate + '%</div>' +
+    '</div>';
+  }).join('');
+
+  container.innerHTML = '<div class="animate-fadeIn">' +
+    '<h2 class="font-heading font-bold text-2xl mb-6">周统计</h2>' +
+    '<div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">' +
+      '<div class="card text-center"><div class="text-xs mb-1" style="color:var(--text2)">本周任务总数</div><div class="text-2xl font-heading font-bold">' + weekTotal + '</div></div>' +
+      '<div class="card text-center"><div class="text-xs mb-1" style="color:var(--text2)">已完成数</div><div class="text-2xl font-heading font-bold" style="color:var(--success)">' + weekDone + '</div></div>' +
+      '<div class="card text-center"><div class="text-xs mb-1" style="color:var(--text2)">完成率</div><div class="text-2xl font-heading font-bold" style="color:var(--accent)">' + weekRate + '%</div></div>' +
+      '<div class="card text-center"><div class="text-xs mb-1" style="color:var(--text2)">连续打卡天数</div><div class="text-2xl font-heading font-bold" style="color:var(--error)">' + appData.stats.streakDays + '</div></div>' +
+    '</div>' +
+    '<div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">' +
+      '<div class="card"><h4 class="font-heading font-bold text-sm mb-3">每日完成情况</h4><div id="chart1" style="height:250px"></div></div>' +
+      '<div class="card"><h4 class="font-heading font-bold text-sm mb-3">完成率趋势</h4><div id="chart2" style="height:250px"></div></div>' +
+      '<div class="card"><h4 class="font-heading font-bold text-sm mb-3">重要程度分布</h4><div id="chart3" style="height:250px"></div></div>' +
+      '<div class="card"><h4 class="font-heading font-bold text-sm mb-3">时间段热力分布</h4><div id="chart4" style="height:250px"></div></div>' +
+    '</div>' +
+    '<div class="card"><h4 class="font-heading font-bold text-sm mb-3">周历视图</h4><div class="grid grid-cols-7 gap-2">' + weekCalHtml + '</div></div>' +
+  '</div>';
+
+  // Render charts after DOM is ready
+  setTimeout(() => renderCharts(dailyStats, weekDates, impDist, weekTasks, weekDates), 100);
+}
+
+function renderCharts(dailyStats, weekDates, impDist, weekTasks, weekDateArr) {
+  const textColor = '#8b949e';
+  const axisLineColor = '#30363d';
+
+  // Chart 1: Daily completion bar chart
+  const c1 = echarts.init(document.getElementById('chart1'));
+  chartInstances.push(c1);
+  c1.setOption({
+    tooltip:{trigger:'axis'},
+    grid:{left:40,right:20,top:20,bottom:30},
+    xAxis:{type:'category',data:DAY_NAMES,axisLine:{lineStyle:{color:axisLineColor}},axisLabel:{color:textColor,fontSize:11}},
+    yAxis:{type:'value',axisLine:{lineStyle:{color:axisLineColor}},axisLabel:{color:textColor,fontSize:11},splitLine:{lineStyle:{color:axisLineColor,type:'dashed'}}},
+    series:[
+      {name:'计划数',type:'bar',data:dailyStats.map(d=>d.total),itemStyle:{color:'rgba(245,158,11,0.3)',borderRadius:[4,4,0,0]},barWidth:12,barGap:'30%'},
+      {name:'完成数',type:'bar',data:dailyStats.map(d=>d.done),itemStyle:{color:'#f59e0b',borderRadius:[4,4,0,0]},barWidth:12}
+    ]
+  });
+
+  // Chart 2: Completion rate trend line chart
+  const c2 = echarts.init(document.getElementById('chart2'));
+  chartInstances.push(c2);
+  const historyData = appData.weeklyHistory.map(w => {
+    const d = new Date(w.weekStart + 'T00:00:00');
+    return { label: (d.getMonth()+1) + '/' + d.getDate() + '周', rate: w.rate };
+  });
+  // Add current week
+  const currentWeekTasks = appData.tasks.filter(t => weekDateArr.includes(t.date));
+  const currentWeekRate = currentWeekTasks.length > 0 ? Math.round(currentWeekTasks.filter(t=>t.isCompleted).length/currentWeekTasks.length*100) : 0;
+  const cd = new Date(weekDateArr[0] + 'T00:00:00');
+  historyData.push({ label: (cd.getMonth()+1) + '/' + cd.getDate() + '周', rate: currentWeekRate });
+  c2.setOption({
+    tooltip:{trigger:'axis'},
+    grid:{left:40,right:20,top:20,bottom:30},
+    xAxis:{type:'category',data:historyData.map(h=>h.label),axisLine:{lineStyle:{color:axisLineColor}},axisLabel:{color:textColor,fontSize:11}},
+    yAxis:{type:'value',min:0,max:100,axisLine:{lineStyle:{color:axisLineColor}},axisLabel:{color:textColor,fontSize:11,formatter:'{value}%'},splitLine:{lineStyle:{color:axisLineColor,type:'dashed'}}},
+    series:[{type:'line',data:historyData.map(h=>h.rate),smooth:true,lineStyle:{color:'#f59e0b',width:2},itemStyle:{color:'#f59e0b'},areaStyle:{color:{type:'linear',x:0,y:0,x2:0,y2:1,colorStops:[{offset:0,color:'rgba(245,158,11,0.3)'},{offset:1,color:'rgba(245,158,11,0.02)'}]}}}]
+  });
+
+  // Chart 3: Importance distribution pie/donut
+  const c3 = echarts.init(document.getElementById('chart3'));
+  chartInstances.push(c3);
+  c3.setOption({
+    tooltip:{trigger:'item',formatter:'{b}: {d}%'},
+    series:[{
+      type:'pie',radius:['40%','70%'],center:['50%','50%'],
+      label:{color:textColor,fontSize:11,formatter:'{b}\n{d}%'},
+      data:[
+        {value:impDist.high.total,name:'高重要度 ('+impDist.high.done+'/'+impDist.high.total+'完成)',itemStyle:{color:'#f85149'}},
+        {value:impDist.medium.total,name:'中重要度 ('+impDist.medium.done+'/'+impDist.medium.total+'完成)',itemStyle:{color:'#f59e0b'}},
+        {value:impDist.low.total,name:'低重要度 ('+impDist.low.done+'/'+impDist.low.total+'完成)',itemStyle:{color:'#2ea043'}}
+      ]
+    }]
+  });
+
+  // Chart 4: Time slot heatmap
+  const c4 = echarts.init(document.getElementById('chart4'));
+  chartInstances.push(c4);
+  const heatData = [];
+  TIME_SLOTS.forEach((slot, si) => {
+    const slotStart = timeToMinutes(slot.start);
+    const slotEnd = slotStart + 120;
+    weekDateArr.forEach((d, di) => {
+      const dayTasks = weekTasks.filter(t => t.date === d);
+      let count = 0;
+      dayTasks.forEach(t => {
+        const ts = timeToMinutes(t.startTime);
+        const te = timeToMinutes(t.endTime);
+        if (ts < slotEnd && te > slotStart) count++;
+      });
+      heatData.push([di, si, count]);
+    });
+  });
+  const maxVal = Math.max(1, ...heatData.map(h=>h[2]));
+  c4.setOption({
+    tooltip:{formatter:function(p){return DAY_NAMES[p.data[0]]+' '+TIME_SLOTS[p.data[1]].label+': '+p.data[2]+'个任务';}},
+    grid:{left:50,right:20,top:10,bottom:30},
+    xAxis:{type:'category',data:DAY_NAMES,axisLine:{lineStyle:{color:axisLineColor}},axisLabel:{color:textColor,fontSize:10},splitArea:{show:true,areaStyle:{color:['rgba(48,54,61,0.3)','rgba(48,54,61,0.1)']}}},
+    yAxis:{type:'category',data:TIME_SLOTS.map(s=>s.label),axisLine:{lineStyle:{color:axisLineColor}},axisLabel:{color:textColor,fontSize:10}},
+    visualMap:{min:0,max:maxVal,show:false,inRange:{color:['#1c2333','#f59e0b']}},
+    series:[{type:'heatmap',data:heatData,label:{show:true,color:textColor,fontSize:10},itemStyle:{borderRadius:4,borderColor:'#30363d',borderWidth:2}}]
+  });
+
+  // Resize handler
+  window.addEventListener('resize', () => {
+    chartInstances.forEach(c => { try { c.resize(); } catch(e){} });
+  });
+}
+
+// ==================== ACHIEVEMENTS PAGE ====================
+function renderAchievementsPage(container) {
+  const pts = appData.stats.totalPoints;
+  const level = LEVEL_MAP.find(l => pts >= l.min && pts <= l.max) || LEVEL_MAP[LEVEL_MAP.length-1];
+  const nextLevel = LEVEL_MAP.find(l => l.min > pts);
+  const nextLevelName = nextLevel ? nextLevel.name : '已满级';
+  const levelProgress = level.max === Infinity ? Math.min(100, Math.round((pts - level.min) / (300 - level.min) * 100)) : Math.round((pts - level.min) / (level.max - level.min) * 100);
+
+  const badges = BADGE_DEFS.map(badge => {
+    const unlocked = badge.check(appData);
+    return '<div class="card flex items-center gap-3' + (unlocked?'':' opacity-40 grayscale') + '">' +
+      '<div class="w-10 h-10 rounded-xl flex items-center justify-center text-lg" style="background:' + badge.color + '22;color:' + badge.color + '"><i class="fa-solid ' + badge.icon + '"></i></div>' +
+      '<div class="flex-1 min-w-0">' +
+        '<div class="font-medium text-sm">' + badge.name + '</div>' +
+        '<div class="text-xs" style="color:var(--text2)">' + badge.desc + '</div>' +
+      '</div>' +
+      '<span class="text-xs px-2 py-1 rounded-lg" style="background:' + (unlocked?'rgba(46,160,67,0.15);color:#2ea043':'rgba(248,81,73,0.15);color:#f85149') + '">' + (unlocked?'已解锁':'未解锁') + '</span>' +
+    '</div>';
+  }).join('');
+
+  container.innerHTML = '<div class="animate-fadeIn">' +
+    '<h2 class="font-heading font-bold text-2xl mb-6">成就与激励</h2>' +
+    '<div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">' +
+      '<div class="card">' +
+        '<div class="flex items-center gap-4 mb-3">' +
+          '<div class="w-14 h-14 rounded-2xl flex items-center justify-center text-2xl" style="background:' + level.color + '22;color:' + level.color + '"><i class="fa-solid ' + level.icon + '"></i></div>' +
+          '<div>' +
+            '<div class="font-heading font-bold text-lg">' + level.name + '</div>' +
+            '<div class="text-sm" style="color:var(--text2)">当前积分：<span style="color:var(--accent)">' + pts + '</span></div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="flex items-center justify-between text-xs mb-1" style="color:var(--text2)"><span>' + level.name + '</span><span>' + nextLevelName + '</span></div>' +
+        '<div class="w-full h-2 rounded-full" style="background:var(--border)"><div class="h-2 rounded-full" style="width:' + levelProgress + '%;background:linear-gradient(90deg,' + level.color + ',' + level.color + 'aa);animation:progressFill 1s ease-out"></div></div>' +
+      '</div>' +
+      '<div class="card flex items-center gap-4">' +
+        '<div class="w-14 h-14 rounded-2xl flex items-center justify-center text-2xl" style="background:rgba(239,68,68,0.15);color:#ef4444"><i class="fa-solid fa-fire"></i></div>' +
+        '<div>' +
+          '<div class="font-heading font-bold text-3xl" style="color:#ef4444">' + appData.stats.streakDays + '</div>' +
+          '<div class="text-sm" style="color:var(--text2)">连续打卡天数</div>' +
+          '<div class="text-xs mt-1" style="color:var(--text3)">累计积分：' + pts + '</div>' +
+        '</div>' +
+      '</div>' +
+    '</div>' +
+    '<div class="card"><div class="flex items-center gap-2 mb-4"><i class="fa-solid fa-medal" style="color:var(--accent)"></i><h4 class="font-heading font-bold text-sm">成就徽章</h4></div><div class="grid grid-cols-1 md:grid-cols-2 gap-3">' + badges + '</div></div>' +
+  '</div>';
+}
+
+// ==================== ALARM PAGE ====================
+function renderAlarmPage(container) {
+  let alarmList = '';
+  if (appData.alarms.length === 0) {
+    alarmList = '<div class="text-center py-16"><i class="fa-solid fa-bell-slash text-4xl mb-4" style="color:var(--text3)"></i><p style="color:var(--text3)">还没有闹钟，点击上方按钮添加</p></div>';
+  } else {
+    alarmList = appData.alarms.map(alarm => {
+      let repeatText = '';
+      if (alarm.repeatRule === 'once') repeatText = '仅一次';
+      else if (alarm.repeatRule === 'daily') repeatText = '每天';
+      else if (alarm.repeatRule === 'custom') {
+        repeatText = alarm.repeatDays.map(d => DAY_NAMES[d-1]).join(', ');
+      }
+      const linkedTask = alarm.isTaskLinked ? appData.tasks.find(t => t.id === alarm.taskId) : null;
+      const linkedText = linkedTask ? '<div class="text-xs mt-1" style="color:var(--info)"><i class="fa-solid fa-link"></i> 来自任务：' + linkedTask.name + '</div>' : '';
+      const editBtn = alarm.isTaskLinked
+        ? '<button onclick="openTaskForm(\'' + alarm.taskId + '\')" class="text-xs px-2 py-1 rounded-lg hover:bg-dark-600" style="color:var(--info)" title="编辑任务"><i class="fa-solid fa-pen"></i> 编辑任务</button>'
+        : '<button onclick="openAlarmForm(\'' + alarm.id + '\')" class="text-xs px-2 py-1 rounded-lg hover:bg-dark-600" style="color:var(--text2)" title="编辑"><i class="fa-solid fa-pen"></i></button>';
+
+      return '<div class="card mb-3 animate-fadeIn" style="' + (alarm.enabled?'':'opacity:0.5;') + '">' +
+        '<div class="flex items-center gap-3">' +
+          '<div class="w-10 h-10 rounded-xl flex items-center justify-center text-lg" style="background:rgba(245,158,11,0.15);color:var(--accent)"><i class="fa-solid fa-bell' + (alarm.enabled?' animate-bellRing':'') + '"></i></div>' +
+          '<div class="flex-1 min-w-0">' +
+            '<div class="font-medium text-sm">' + alarm.name + '</div>' +
+            '<div class="flex items-center gap-2 mt-1">' +
+              '<span class="font-mono text-lg font-bold" style="color:var(--accent)">' + alarm.time + '</span>' +
+              '<span class="text-xs px-2 py-0.5 rounded" style="background:var(--border);color:var(--text2)">' + repeatText + '</span>' +
+            '</div>' +
+            (alarm.notes?'<div class="text-xs mt-1" style="color:var(--text3)">' + alarm.notes + '</div>':'') +
+            linkedText +
+          '</div>' +
+          '<div class="flex items-center gap-2 flex-shrink-0">' +
+            '<label class="toggle-switch"><input type="checkbox" ' + (alarm.enabled?'checked':'') + ' onchange="toggleAlarmEnabled(\'' + alarm.id + '\')"><span class="toggle-slider"></span></label>' +
+            editBtn +
+            '<button onclick="deleteAlarm(\'' + alarm.id + '\')" class="text-xs px-2 py-1 rounded-lg hover:bg-dark-600" style="color:var(--error)" title="删除"><i class="fa-solid fa-trash"></i></button>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+  }
+
+  container.innerHTML = '<div class="animate-fadeIn">' +
+    '<div class="flex items-center justify-between mb-2">' +
+      '<h2 class="font-heading font-bold text-2xl">闹钟</h2>' +
+      '<button onclick="openAlarmForm()" class="px-4 py-2 rounded-lg text-sm font-medium text-white flex items-center gap-2" style="background:var(--accent)"><i class="fa-solid fa-plus"></i> 添加闹钟</button>' +
+    '</div>' +
+    alarmPageNotice() +
+    alarmList +
+  '</div>';
+}
+
+function toggleAlarmEnabled(alarmId) {
+  const alarm = appData.alarms.find(a => a.id === alarmId);
+  if (!alarm) return;
+  alarm.enabled = !alarm.enabled;
+  // Sync task preRemind if linked
+  if (alarm.isTaskLinked) {
+    const task = appData.tasks.find(t => t.id === alarm.taskId);
+    if (task) task.preRemind = alarm.enabled;
+  }
+  saveData();
+  showToast(alarm.enabled ? '闹钟已开启' : '闹钟已关闭', 'info');
+  renderAlarmPage(document.getElementById('pageContainer'));
+}
+
+function deleteAlarm(alarmId) {
+  const alarm = appData.alarms.find(a => a.id === alarmId);
+  if (!alarm) return;
+  const msg = alarm.isTaskLinked
+    ? '此闹钟关联任务「' + (appData.tasks.find(t=>t.id===alarm.taskId)||{}).name + '」，删除后任务的"开始前提醒"将关闭，确定删除吗？'
+    : '确定要删除这个闹钟吗？';
+  showConfirm('确认操作', msg, () => {
+    if (alarm.isTaskLinked) {
+      const task = appData.tasks.find(t => t.id === alarm.taskId);
+      if (task) task.preRemind = false;
+    }
+    appData.alarms = appData.alarms.filter(a => a.id !== alarmId);
+    saveData();
+    showToast('闹钟已删除','success');
+    renderAlarmPage(document.getElementById('pageContainer'));
+  });
+}
+
+// ==================== ALARM FORM ====================
+function openAlarmForm(alarmId) {
+  editingAlarmId = alarmId || null;
+  const alarm = alarmId ? appData.alarms.find(a => a.id === alarmId) : null;
+  const container = document.getElementById('modalContainer');
+  const repeatRule = alarm ? alarm.repeatRule : 'once';
+  const repeatDays = alarm ? alarm.repeatDays : [];
+  const showCustom = repeatRule === 'custom';
+
+  container.innerHTML = `
+    <div class="modal-overlay" onclick="if(event.target===this)closeAlarmForm()">
+      <div class="modal-content">
+        <h3 class="font-heading font-bold text-lg mb-4">${alarm?'编辑闹钟':'添加闹钟'}</h3>
+        <div class="space-y-4">
+          <div>
+            <label class="text-sm font-medium mb-1 block">名称 <span style="color:var(--error)">*</span></label>
+            <input id="af_name" type="text" class="form-input" placeholder="请输入闹钟名称" value="${alarm?alarm.name:''}">
+          </div>
+          <div>
+            <label class="text-sm font-medium mb-1 block">响铃时间 <span style="color:var(--error)">*</span></label>
+            <input id="af_time" type="time" class="form-input" value="${alarm?alarm.time:''}">
+          </div>
+          <div>
+            <label class="text-sm font-medium mb-1 block">重复规则</label>
+            <select id="af_repeat" class="form-input" onchange="toggleCustomDays()">
+              <option value="once"${repeatRule==='once'?' selected':''}>仅一次</option>
+              <option value="daily"${repeatRule==='daily'?' selected':''}>每天</option>
+              <option value="custom"${repeatRule==='custom'?' selected':''}>自定义</option>
+            </select>
+          </div>
+          <div id="customDaysContainer" style="display:${showCustom?'block':'none'}">
+            <label class="text-sm font-medium mb-2 block">自定义重复日</label>
+            <div class="flex flex-wrap gap-2" id="customDaysGroup">
+              ${[1,2,3,4,5,6,7].map(d => '<div class="day-checkbox' + (repeatDays.includes(d)?' checked':'') + '" data-day="' + d + '" onclick="toggleDayCheckbox(this)">' + DAY_NAMES[d-1] + '</div>').join('')}
+            </div>
+          </div>
+          <div>
+            <label class="text-sm font-medium mb-1 block">备注</label>
+            <textarea id="af_notes" class="form-input" placeholder="选填备注...">${alarm?alarm.notes:''}</textarea>
+          </div>
+        </div>
+        <div class="flex gap-3 justify-end mt-6">
+          <button onclick="closeAlarmForm()" class="px-4 py-2 rounded-lg text-sm" style="background:var(--border);color:var(--text2)">取消</button>
+          <button onclick="saveAlarmForm()" class="px-4 py-2 rounded-lg text-sm text-white font-medium" style="background:var(--accent)">保存</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function closeAlarmForm() { document.getElementById('modalContainer').innerHTML = ''; editingAlarmId = null; }
+
+function toggleCustomDays() {
+  const val = document.getElementById('af_repeat').value;
+  document.getElementById('customDaysContainer').style.display = val === 'custom' ? 'block' : 'none';
+}
+
+function toggleDayCheckbox(el) {
+  el.classList.toggle('checked');
+}
+
+function saveAlarmForm() {
+  const name = document.getElementById('af_name').value.trim();
+  const time = document.getElementById('af_time').value;
+  const repeatRule = document.getElementById('af_repeat').value;
+  const notes = document.getElementById('af_notes').value.trim();
+  const repeatDays = [];
+  document.querySelectorAll('#customDaysGroup .day-checkbox.checked').forEach(el => {
+    repeatDays.push(parseInt(el.dataset.day));
+  });
+
+  if (!name) { showToast('请输入闹钟名称','error'); return; }
+  if (!time) { showToast('请设置响铃时间','error'); return; }
+  if (repeatRule === 'custom' && repeatDays.length === 0) { showToast('自定义重复请至少选择一天','error'); return; }
+
+  if (editingAlarmId) {
+    const alarm = appData.alarms.find(a => a.id === editingAlarmId);
+    if (alarm) {
+      alarm.name = name; alarm.time = time; alarm.repeatRule = repeatRule;
+      alarm.repeatDays = repeatDays; alarm.notes = notes;
+      showToast('闹钟已更新','success');
+    }
+  } else {
+    appData.alarms.push({
+      id: generateId(), name, time, repeatRule, repeatDays, notes,
+      enabled: true, isTaskLinked: false, taskId: null, date: null
+    });
+    showToast('闹钟已添加','success');
+  }
+  saveData();
+  closeAlarmForm();
+  renderAlarmPage(document.getElementById('pageContainer'));
+}
+
+// ==================== DATA PAGE ====================
+function renderDataPage(container) {
+  const taskCount = appData.tasks.length;
+  const cdCount = appData.countdowns.length;
+  const pts = appData.stats.totalPoints;
+  const streak = appData.stats.streakDays;
+
+  container.innerHTML = '<div class="animate-fadeIn">' +
+    '<h2 class="font-heading font-bold text-2xl mb-6">数据管理</h2>' +
+    '<div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">' +
+      '<div class="card flex items-center gap-4"><div class="w-12 h-12 rounded-xl flex items-center justify-center text-xl" style="background:rgba(88,166,255,0.15);color:#58a6ff"><i class="fa-solid fa-download"></i></div><div class="flex-1"><h4 class="font-heading font-bold text-sm">导出JSON备份</h4><p class="text-xs mt-1" style="color:var(--text2)">将全部数据导出为JSON文件，可用于备份和迁移</p></div><button onclick="exportJSON()" class="px-3 py-1.5 rounded-lg text-xs font-medium text-white flex items-center gap-1" style="background:#58a6ff"><i class="fa-solid fa-file-export"></i> 导出备份</button></div>' +
+      '<div class="card flex items-center gap-4"><div class="w-12 h-12 rounded-xl flex items-center justify-center text-xl" style="background:rgba(245,158,11,0.15);color:#f59e0b"><i class="fa-solid fa-upload"></i></div><div class="flex-1"><h4 class="font-heading font-bold text-sm">从JSON导入</h4><p class="text-xs mt-1" style="color:var(--text2)">选择之前导出的JSON文件恢复全部数据</p></div><label class="px-3 py-1.5 rounded-lg text-xs font-medium text-white flex items-center gap-1 cursor-pointer" style="background:#f59e0b"><i class="fa-solid fa-file-import"></i> 选择文件导入<input type="file" accept=".json" onchange="importJSON(event)" class="hidden"></label></div>' +
+      '<div class="card flex items-center gap-4"><div class="w-12 h-12 rounded-xl flex items-center justify-center text-xl" style="background:rgba(46,160,67,0.15);color:#2ea043"><i class="fa-solid fa-file-alt"></i></div><div class="flex-1"><h4 class="font-heading font-bold text-sm">导出本周报告</h4><p class="text-xs mt-1" style="color:var(--text2)">生成本周任务完成情况的文本报告</p></div><button onclick="exportReport()" class="px-3 py-1.5 rounded-lg text-xs font-medium text-white flex items-center gap-1" style="background:#2ea043"><i class="fa-solid fa-file-download"></i> 导出报告</button></div>' +
+      '<div class="card flex items-center gap-4"><div class="w-12 h-12 rounded-xl flex items-center justify-center text-xl" style="background:rgba(248,81,73,0.15);color:#f85149"><i class="fa-solid fa-trash-alt"></i></div><div class="flex-1"><h4 class="font-heading font-bold text-sm">清空所有数据</h4><p class="text-xs mt-1" style="color:var(--text2)">删除全部任务、倒计时和统计数据，不可恢复</p></div><button onclick="clearAllData()" class="px-3 py-1.5 rounded-lg text-xs font-medium text-white flex items-center gap-1" style="background:#f85149"><i class="fa-solid fa-exclamation-triangle"></i> 清空数据</button></div>' +
+    '</div>' +
+    '<div class="card"><h4 class="font-heading font-bold text-sm mb-3">数据概览</h4><div class="grid grid-cols-2 md:grid-cols-4 gap-3">' +
+      '<div class="text-center py-3"><div class="text-2xl font-heading font-bold">' + taskCount + '</div><div class="text-xs" style="color:var(--text2)">任务总数</div></div>' +
+      '<div class="text-center py-3"><div class="text-2xl font-heading font-bold">' + cdCount + '</div><div class="text-xs" style="color:var(--text2)">倒计时事件数</div></div>' +
+      '<div class="text-center py-3"><div class="text-2xl font-heading font-bold" style="color:var(--accent)">' + pts + '</div><div class="text-xs" style="color:var(--text2)">累计积分</div></div>' +
+      '<div class="text-center py-3"><div class="text-2xl font-heading font-bold" style="color:#ef4444">' + streak + '</div><div class="text-xs" style="color:var(--text2)">连续打卡天数</div></div>' +
+    '</div></div>' +
+  '</div>';
+}
+
+function exportJSON() {
+  const blob = new Blob([JSON.stringify(appData, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'taskflow_backup_' + getToday() + '.json';
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('数据已导出','success');
+}
+
+function importJSON(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      const data = JSON.parse(e.target.result);
+      if (!data.tasks || !data.countdowns || !data.stats) {
+        showToast('文件格式不正确','error');
+        return;
+      }
+      if (!data.alarms) data.alarms = [];
+      if (!data.weeklyHistory) data.weeklyHistory = [];
+      data.tasks.forEach(t => { if (t.preRemind === undefined) t.preRemind = false; });
+      appData = data;
+      saveData();
+      showToast('数据已导入恢复','success');
+      renderPage();
+    } catch(err) {
+      showToast('文件解析失败','error');
+    }
+  };
+  reader.readAsText(file);
+  event.target.value = '';
+}
+
+function exportReport() {
+  const weekDates = getWeekDates();
+  const today = getToday();
+  let report = '=== TaskFlow 本周报告 ===\n';
+  report += '报告日期：' + today + '\n\n';
+  const weekTasks = appData.tasks.filter(t => weekDates.includes(t.date));
+  const weekDone = weekTasks.filter(t => t.isCompleted).length;
+  const weekRate = weekTasks.length > 0 ? Math.round(weekDone/weekTasks.length*100) : 0;
+  report += '【本周概览】\n';
+  report += '任务总数：' + weekTasks.length + '\n';
+  report += '完成数：' + weekDone + '\n';
+  report += '完成率：' + weekRate + '%\n';
+  report += '连续打卡：' + appData.stats.streakDays + '天\n';
+  report += '累计积分：' + appData.stats.totalPoints + '\n\n';
+  report += '【每日明细】\n';
+  weekDates.forEach((d, i) => {
+    const dt = appData.tasks.filter(t => t.date === d).sort((a,b) => a.priority - b.priority);
+    const dd = new Date(d + 'T00:00:00');
+    const done = dt.filter(t => t.isCompleted).length;
+    report += DAY_NAMES[i] + ' (' + d + ')：' + done + '/' + dt.length + ' 完成\n';
+    dt.forEach(t => {
+      report += '  - [' + (t.isCompleted?'v':' ') + '] ' + t.name + ' (' + t.startTime + '-' + t.endTime + ') [' + IMPORTANCE_MAP[t.importance].label + ']\n';
+    });
+  });
+  const blob = new Blob([report], {type:'text/plain'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'taskflow_report_' + today + '.txt';
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('报告已导出','success');
+}
+
+function clearAllData() {
+  showConfirm('确认操作', '确定要清空所有数据吗？此操作不可恢复！', () => {
+    appData = { tasks:[], countdowns:[], stats:{totalPoints:0,streakDays:0}, weeklyHistory:[], alarms:[] };
+    saveData();
+    showToast('所有数据已清空','success');
+    renderPage();
+  });
+}
+
+// ==================== ALARM TRIGGER MECHANISM ====================
+function checkAlarms() {
+  const now = new Date();
+  const currentTime = String(now.getHours()).padStart(2,'0') + ':' + String(now.getMinutes()).padStart(2,'0');
+  const currentDate = getToday();
+  const currentDayOfWeek = getDayOfWeek(currentDate);
+  const minuteKey = currentDate + '-' + currentTime;
+
+  // Check snooze queue
+  for (let i = snoozeQueue.length - 1; i >= 0; i--) {
+    if (now >= snoozeQueue[i].triggerAt) {
+      const item = snoozeQueue.splice(i, 1)[0];
+      const alarm = appData.alarms.find(a => a.id === item.alarmId);
+      if (alarm && alarm.enabled) {
+        showAlarmPopup(alarm);
+      }
+    }
+  }
+
+  // Check regular alarms
+  if (!currentAlarmPopup) {
+    appData.alarms.forEach(alarm => {
+      if (!alarm.enabled) return;
+      if (alarm.time !== currentTime) return;
+      // Check if already triggered this minute
+      if (triggeredAlarmsMap[alarm.id] === minuteKey) return;
+
+      // Check repeat rule
+      let shouldTrigger = false;
+      if (alarm.repeatRule === 'once') {
+        if (alarm.date && alarm.date !== currentDate) return;
+        shouldTrigger = true;
+      } else if (alarm.repeatRule === 'daily') {
+        shouldTrigger = true;
+      } else if (alarm.repeatRule === 'custom') {
+        shouldTrigger = alarm.repeatDays.includes(currentDayOfWeek);
+      }
+
+      if (shouldTrigger) {
+        triggeredAlarmsMap[alarm.id] = minuteKey;
+        // Auto-disable once alarms
+        if (alarm.repeatRule === 'once') {
+          alarm.enabled = false;
+          saveData();
+        }
+        showAlarmPopup(alarm);
+      }
+    });
+  }
+}
+
+// ===== PWA 系统通知 =====
+function ensureNotificationPermission() {
+  if ('Notification' in window && Notification.permission === 'default') {
+    Notification.requestPermission();
+  }
+}
+// 首次交互时请求通知权限
+document.addEventListener('click', ensureNotificationPermission, { once: true });
+
+function notifySystem(title, body) {
+  if (!('Notification' in window) || Notification.permission !== 'granted') return;
+  const opts = {
+    body: body || '',
+    icon: 'icon-192.png',
+    badge: 'icon-192.png',
+    tag: 'alarm-' + Date.now(),
+    requireInteraction: true,
+    vibrate: [300, 100, 300, 100, 300]
+  };
+  if (navigator.serviceWorker && navigator.serviceWorker.controller) {
+    navigator.serviceWorker.getRegistration().then(function (reg) {
+      if (reg) return reg.showNotification(title, opts);
+      try { new Notification(title, opts); } catch (e) {}
+    }).catch(function () {
+      try { new Notification(title, opts); } catch (e) {}
+    });
+  } else {
+    try { new Notification(title, opts); } catch (e) {}
+  }
+}
+
+function alarmPageNotice() {
+  let status = '';
+  if (!('Notification' in window)) {
+    status = '<i class="fa-solid fa-circle-xmark" style="color:var(--error)"></i> 当前浏览器不支持系统通知';
+  } else if (Notification.permission === 'granted') {
+    status = '<i class="fa-solid fa-circle-check" style="color:var(--success)"></i> 系统通知已开启 · 应用保持后台运行时，即使不看页面也能收到提醒';
+  } else if (Notification.permission === 'denied') {
+    status = '<i class="fa-solid fa-circle-xmark" style="color:var(--error)"></i> 系统通知被禁用，请在浏览器设置中开启后刷新';
+  } else {
+    status = '<i class="fa-solid fa-bell" style="color:var(--accent)"></i> <a href="javascript:void(0)" onclick="ensureNotificationPermission()" style="color:var(--info);text-decoration:underline">点击开启系统通知</a>，开启后应用保持后台运行时可离开页面收到提醒';
+  }
+  return '<p class="text-xs mb-6" style="color:var(--text3)">' + status + '</p>';
+}
+
+function showAlarmPopup(alarm) {
+  currentAlarmPopup = alarm;
+  startAlarmSound();
+  startTitleFlash(alarm.name);
+  notifySystem('⏰ ' + alarm.name, '闹钟时间到了' + (alarm.notes ? '：' + alarm.notes : ''));
+
+  const container = document.getElementById('alarmPopupContainer');
+  container.innerHTML = `
+    <div class="alarm-popup" id="alarmPopupOverlay">
+      <div class="alarm-card">
+        <div class="w-20 h-20 rounded-full flex items-center justify-center text-4xl mx-auto mb-6 animate-alarmPulse" style="background:rgba(245,158,11,0.2);color:var(--accent)">
+          <i class="fa-solid fa-bell"></i>
+        </div>
+        <h3 class="font-heading font-bold text-2xl mb-2">${alarm.name}</h3>
+        <div id="alarmPopupTime" class="font-mono text-4xl font-bold mb-6" style="color:var(--accent)">${getNowSeconds()}</div>
+        <div class="flex flex-col gap-3">
+          <button onclick="dismissAlarm()" class="w-full px-6 py-3 rounded-xl text-base font-medium text-white" style="background:var(--accent)">关闭</button>
+          <button onclick="snoozeAlarm('${alarm.id}')" class="w-full px-6 py-3 rounded-xl text-base font-medium" style="background:var(--border);color:var(--text2)">稍后提醒（5分钟后再次响铃）</button>
+        </div>
+      </div>
+    </div>
+  `;
+
+  // Update time display every second
+  const timeEl = document.getElementById('alarmPopupTime');
+  if (timeEl) {
+    const popupTimeInterval = setInterval(() => {
+      if (!currentAlarmPopup) { clearInterval(popupTimeInterval); return; }
+      const el = document.getElementById('alarmPopupTime');
+      if (el) el.textContent = getNowSeconds();
+    }, 1000);
+  }
+}
+
+function dismissAlarm() {
+  stopAlarmSound();
+  stopTitleFlash();
+  currentAlarmPopup = null;
+  document.getElementById('alarmPopupContainer').innerHTML = '';
+  // Re-render alarm page if visible
+  if (currentPage === 'alarm') renderAlarmPage(document.getElementById('pageContainer'));
+}
+
+function snoozeAlarm(alarmId) {
+  stopAlarmSound();
+  stopTitleFlash();
+  currentAlarmPopup = null;
+  document.getElementById('alarmPopupContainer').innerHTML = '';
+  const triggerAt = new Date(Date.now() + 5 * 60 * 1000);
+  snoozeQueue.push({ alarmId, triggerAt });
+  if (currentPage === 'alarm') renderAlarmPage(document.getElementById('pageContainer'));
+}
+
+// ==================== WEB AUDIO API ALARM SOUND ====================
+function startAlarmSound() {
+  stopAlarmSound();
+  try {
+    alarmAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    alarmGainNode = alarmAudioCtx.createGain();
+    alarmGainNode.connect(alarmAudioCtx.destination);
+    alarmGainNode.gain.value = 0.3;
+
+    function playSequence() {
+      if (!alarmAudioCtx || alarmAudioCtx.state === 'closed') return;
+      const notes = [523.25, 659.25, 783.99, 1046.50, 783.99, 659.25]; // C5 E5 G5 C6 G5 E5
+      notes.forEach((freq, i) => {
+        const osc = alarmAudioCtx.createOscillator();
+        const gain = alarmAudioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(alarmGainNode);
+        osc.frequency.value = freq;
+        osc.type = 'sine';
+        const startTime = alarmAudioCtx.currentTime + i * 0.25;
+        gain.gain.setValueAtTime(0.4, startTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, startTime + 0.2);
+        osc.start(startTime);
+        osc.stop(startTime + 0.25);
+      });
+    }
+    playSequence();
+    alarmPlayInterval = setInterval(playSequence, 2000);
+  } catch(e) {}
+}
+
+function stopAlarmSound() {
+  if (alarmPlayInterval) { clearInterval(alarmPlayInterval); alarmPlayInterval = null; }
+  if (alarmAudioCtx) {
+    try { alarmAudioCtx.close(); } catch(e) {}
+    alarmAudioCtx = null;
+  }
+  alarmGainNode = null;
+}
+
+// ==================== TITLE FLASH ====================
+function startTitleFlash(alarmName) {
+  stopTitleFlash();
+  let toggle = false;
+  titleFlashInterval = setInterval(() => {
+    document.title = toggle ? '每日任务规划管理器' : '⏰ 闹钟提醒 - ' + alarmName;
+    toggle = !toggle;
+  }, 1000);
+}
+
+function stopTitleFlash() {
+  if (titleFlashInterval) { clearInterval(titleFlashInterval); titleFlashInterval = null; }
+  document.title = originalTitle;
+}
+
+// ==================== CLOCK & TIMERS ====================
+function updateClock() {
+  // Update desktop clock
+  const clockEl = document.getElementById('todayClock');
+  if (clockEl) clockEl.textContent = getNowSeconds();
+  // Update mobile clock
+  const mobileClock = document.getElementById('mobileClock');
+  if (mobileClock) mobileClock.textContent = getNowSeconds();
+  // Check alarms
+  checkAlarms();
+}
+
+function startTimers() {
+  // Clock: every second
+  if (clockInterval) clearInterval(clockInterval);
+  clockInterval = setInterval(updateClock, 1000);
+
+  // Today page auto-refresh: every 30 seconds
+  if (todayRefreshInterval) clearInterval(todayRefreshInterval);
+  todayRefreshInterval = setInterval(() => {
+    if (currentPage === 'today') renderTodayPage(document.getElementById('pageContainer'));
+  }, 30000);
+
+  // Countdown page auto-refresh: every 30 seconds
+  if (countdownRefreshInterval) clearInterval(countdownRefreshInterval);
+  countdownRefreshInterval = setInterval(() => {
+    if (currentPage === 'countdown') renderCountdownPage(document.getElementById('pageContainer'));
+  }, 30000);
+
+  // Countdown seconds update
+  setInterval(() => {
+    if (currentPage === 'countdown') {
+      appData.countdowns.forEach(cd => {
+        const el = document.getElementById('cd_' + cd.id);
+        if (el) {
+          const target = new Date(cd.targetDate + 'T00:00:00');
+          const diff = target.getTime() - Date.now();
+          if (diff <= 0) { el.textContent = '0:00:00:00'; return; }
+          const days = Math.floor(diff / 86400000);
+          const hours = Math.floor((diff % 86400000) / 3600000);
+          const mins = Math.floor((diff % 3600000) / 60000);
+          const secs = Math.floor((diff % 60000) / 1000);
+          el.textContent = days + ':' + String(hours).padStart(2,'0') + ':' + String(mins).padStart(2,'0') + ':' + String(secs).padStart(2,'0');
+        }
+      });
+    }
+  }, 1000);
+}
+
+// ==================== INITIALIZATION ====================
+function init() {
+  initData();
+  generateRepeatTasks();
+  renderNav();
+  renderPage();
+  startTimers();
+  updateClock();
+}
+
+// Register Service Worker (PWA)
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('sw.js').catch(function (err) {
+      console.warn('Service Worker 注册失败:', err);
+    });
+  });
+}
+
+// Start the app
+init();
+</script>
+</body>
+</html>
